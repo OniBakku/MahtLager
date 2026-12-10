@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b2333">
+<meta name="description" content="Выпускник пробует профессии мира и решает математические задачи: склад, разряды и тайные заказы.">
+<title>Математический склад</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon.svg">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/controls.css">
+</head>
+<body data-input="desktop">
+<div id="app" aria-live="polite"></div>
+<noscript>Для игры нужен JavaScript. / JavaScript wird benötigt. / JavaScript is required.</noscript>
+<div class="boot-error" id="boot-error" hidden>
+  Откройте игру через локальный HTTP-сервер (ES-модули не работают из file://).<br>
+  Bitte über einen lokalen HTTP-Server öffnen. / Please open via a local HTTP server.
+</div>
+<script>
+  // Подсказка, если страницу открыли двойным кликом (file://): модули там не загрузятся.
+  if (location.protocol === 'file:') document.getElementById('boot-error').hidden = false;
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

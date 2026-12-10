@@ -1,0 +1,8 @@
+# Визуальные эскизы локаций — только образец для разработки, в сборку не попадают
+design_refs/
+
+# Локальные настройки и служебные файлы
+.claude/settings.local.json
+node_modules/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+{
+  "name": "Математический склад — приключения скаута",
+  "short_name": "Мат-склад",
+  "description": "Математические мини-игры: счёт до 20, десятки, сотни и тайные заказы.",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b2333",
+  "theme_color": "#1b2333",
+  "categories": ["education", "games", "kids"],
+  "icons": [
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
