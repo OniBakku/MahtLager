@@ -21,6 +21,7 @@ export const PALETTES = {
   navy:   { main: '#3f51b5', dark: '#1a237e', accent: '#ffca28', pants: '#263238' },
   khaki:  { main: '#8d9a5b', dark: '#556b2f', accent: '#fdd835', pants: '#4e4a3a' },
   gray:   { main: '#78909c', dark: '#455a64', accent: '#ffffff', pants: '#37474f' },
+  farm:   { main: '#ffc93c', dark: '#c99400', accent: '#ffffff', pants: '#2e8b3e' },   // жёлтая рубашка + зелёный комбинезон
 };
 
 /* helmet: 'none' | 'hard_hat' | 'hard_hat_white' | 'cap' | 'beanie' | 'scout_hat' | 'space_helmet'
@@ -37,7 +38,7 @@ export const OUTFITS = {
   architect:   { helmet: 'hard_hat_white', suit: 'office',     palette: 'navy' },     // архитектор на объекте
   office:      { helmet: 'none',           suit: 'office',     palette: 'gray' },     // бухгалтер / программист / учитель
   astronaut:   { helmet: 'space_helmet',   suit: 'space_suit', palette: 'navy' },     // запуск ракет
-  farmer:      { helmet: 'straw_hat',      suit: 'overalls',   palette: 'green' },    // фермер во фруктовом саду
+  farmer:      { helmet: 'straw_hat',      suit: 'overalls',   palette: 'farm' },    // фермер во фруктовом саду
 };
 
 export const DEFAULT_OUTFIT = 'default';

@@ -1,11 +1,15 @@
 /* «Фруктовый сад»: процедурная отрисовка на Canvas (без игровой логики, без картинок).
 
    drawFruit(c, crop, x, y, r, { rot, alpha })           — один плод (центр, радиус)
-   drawTenCrate(c, crop, x, y, w, d, fh, o)              — ящик-десяток в 2.5D: верхняя грань w×d
-                                                            с 10 плодами (2×5), передняя стенка fh
-                                                            со штампом «10»; o: { alpha, glow, shadow }
-   drawWicker(c, rect, part, o)                          — плетёная корзина: part 'back' (проём)
-                                                            или 'front' (стенка + табличка o.tag)
+   плоды: 'apple' | 'orange' | 'pear' | 'banana' | 'tomato' | 'grape' | 'peach' | 'strawberry'
+   drawSlatCrate(c, crop, x, y, w, fh, d, o)             — высокий реечный ящик «10» в 2.5D: верхняя
+                                                            грань w×d с крупными плодами, передняя
+                                                            стенка fh из досок с белой плашкой «10»
+   drawTray(c, crop, rect, part, o)                      — приподнятый лоток для поштучных плодов:
+                                                            'back' (ножки, дно) / 'front' (стенка +
+                                                            табличка «[плод] N» при o.count)
+   drawHandBasket(c, crop, x, y, s, n)                   — корзинка с плодами в руках фермера
+   drawCow / drawHaystack / drawBarrel / drawWheelbarrow / drawBerryBush (c, x, y, s) — двор фермы
    drawTractor(c, x, y, o)                               — красный трактор капотом направо;
                                                             (x, y) — центр, длина 220;
                                                             o: { wheel, bob, time, driver }
@@ -118,6 +122,29 @@ const FRUITS = {
     ctx.fillStyle = '#43A047'; ellipse(x + r * 0.32, y - r * 0.92, r * 0.36, r * 0.15, -0.35); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ellipse(x - r * 0.42, y - r * 0.35, r * 0.16, r * 0.24, 0.5); ctx.fill();
   },
+  strawberry(x, y, r) {
+    const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.2, r * 0.1, x, y, r * 1.15);
+    g.addColorStop(0, '#FF6F6A'); g.addColorStop(0.6, '#E8312F'); g.addColorStop(1, '#B51E22');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x, y + r * 1.05);
+    ctx.bezierCurveTo(x - r * 0.55, y + r * 0.75, x - r * 1.05, y - r * 0.1, x - r * 0.82, y - r * 0.55);
+    ctx.quadraticCurveTo(x, y - r * 0.92, x + r * 0.82, y - r * 0.55);
+    ctx.bezierCurveTo(x + r * 1.05, y - r * 0.1, x + r * 0.55, y + r * 0.75, x, y + r * 1.05);
+    ctx.fill();
+    if (r > 7) {
+      ctx.fillStyle = 'rgba(255,236,160,0.85)';
+      [[-0.4, -0.15], [0.35, -0.2], [0, 0.2], [-0.25, 0.5], [0.28, 0.45]].forEach(([dx, dy]) => { ellipse(x + dx * r, y + dy * r, r * 0.06, r * 0.09); ctx.fill(); });
+    }
+    ctx.fillStyle = '#2E9D48';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = Math.PI + i * Math.PI / 9, d = i % 2 ? r * 0.22 : r * 0.62;
+      ctx.lineTo(x + Math.cos(a) * d, y - r * 0.62 + Math.sin(a) * d * 0.5);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; ellipse(x - r * 0.42, y - r * 0.1, r * 0.13, r * 0.22, 0.4); ctx.fill();
+  },
 };
 
 export function drawFruit(c, crop, x, y, r, o = {}) {
@@ -130,127 +157,189 @@ export function drawFruit(c, crop, x, y, r, o = {}) {
   ctx.restore();
 }
 
-/* ============================ ящик-десяток ============================ */
-const WOOD = { top: '#E2AE6E', rim: '#C78A4C', front: '#C07E43', dark: '#8A5528', inner: '#6E4423' };
+/* ============================ реечный ящик «10» ============================ */
+const WOOD = { top: '#E8B877', slat: '#D69A58', slatL: '#EDBB7C', slatD: '#A9672E', gap: '#5E3A1C', inner: '#6E4423' };
 
-/** Ящик-десяток: верхняя грань (x, y, w, d) с 10 плодами 2×5 + передняя стенка fh со штампом «10». */
-export function drawTenCrate(c, crop, x, y, w, d, fh, o = {}) {
+/** Высокий реечный ящик-десяток в 2.5D: (x, y) — левый верхний угол верхней грани w×d,
+    под ней передняя стенка высотой fh из досок с зазорами и белой плашкой «10».
+    На верхней грани — 5 крупных плодов (ящик всё равно «10» — это пишет плашка).
+    o: { alpha, glow, shadow, fruits } */
+export function drawSlatCrate(c, crop, x, y, w, fh, d, o = {}) {
   useCtx(c);
   ctx.save();
   if (o.alpha != null) ctx.globalAlpha *= o.alpha;
-  if (o.shadow !== false) {
-    ctx.fillStyle = 'rgba(70,40,10,0.28)';
-    rr(x + 3, y + d + fh - 3, w + 2, 8, 4); ctx.fill();
-  }
-  // передняя стенка: две доски и штамп
   const fy = y + d;
-  const fg = ctx.createLinearGradient(0, fy, 0, fy + fh);
-  fg.addColorStop(0, WOOD.front); fg.addColorStop(1, WOOD.dark);
-  ctx.fillStyle = fg; rr(x, fy, w, fh, Math.min(3, fh * 0.2)); ctx.fill();
-  ctx.strokeStyle = 'rgba(70,35,10,0.45)'; ctx.lineWidth = Math.max(0.8, fh * 0.05);
-  if (fh > 18) line(x + 2, fy + fh / 2, x + w - 2, fy + fh / 2);
-  ctx.fillStyle = 'rgba(70,35,10,0.5)';
-  for (const sx of [x + w * 0.07, x + w * 0.93]) { circle(sx, fy + fh * 0.3, Math.max(0.8, fh * 0.06)); ctx.fill(); circle(sx, fy + fh * 0.72, Math.max(0.8, fh * 0.06)); ctx.fill(); }
-  // штамп «10»: светлая бирка с синими цифрами (десятки — синие, как на табличке)
-  const lw = Math.min(w * 0.46, fh * 1.7), lh = fh * 0.8;
-  ctx.fillStyle = '#FFF4DC'; rr(x + w / 2 - lw / 2, fy + (fh - lh) / 2, lw, lh, lh * 0.3); ctx.fill();
+  if (o.shadow !== false) { ctx.fillStyle = 'rgba(60,35,10,0.26)'; rr(x + 4, fy + fh - 4, w + 2, 10, 5); ctx.fill(); }
+  // передняя стенка: тёмная основа (зазоры) и 3 доски
+  ctx.fillStyle = WOOD.gap; rr(x, fy, w, fh, 4); ctx.fill();
+  const slats = 3, gap = Math.max(2, fh * 0.07), sh = (fh - gap * (slats + 1)) / slats;
+  for (let i = 0; i < slats; i++) {
+    const sy = fy + gap + i * (sh + gap);
+    const g = ctx.createLinearGradient(0, sy, 0, sy + sh);
+    g.addColorStop(0, WOOD.slatL); g.addColorStop(1, WOOD.slat);
+    ctx.fillStyle = g; rr(x + 1, sy, w - 2, sh, 2); ctx.fill();
+  }
+  // угловые стойки
+  ctx.fillStyle = WOOD.slatD;
+  rr(x, fy, w * 0.09, fh, 3); ctx.fill(); rr(x + w * 0.91, fy, w * 0.09, fh, 3); ctx.fill();
+  // белая плашка «10» (десятки — синие)
+  const lw = Math.min(w * 0.5, fh * 1.25), lh = Math.min(fh * 0.56, lw * 0.62);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; rr(x + w / 2 - lw / 2 + 1, fy + (fh - lh) / 2 + 2, lw, lh, lh * 0.28); ctx.fill();
+  ctx.fillStyle = '#FFFFFF'; rr(x + w / 2 - lw / 2, fy + (fh - lh) / 2, lw, lh, lh * 0.28); ctx.fill();
   ctx.fillStyle = '#1E63C8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = font(Math.round(lh * 0.92), 'bold'); ctx.fillText('10', x + w / 2, fy + fh / 2 + lh * 0.05);
-
-  // верхняя грань: обод и тёмное нутро с плодами
-  ctx.fillStyle = WOOD.rim; rr(x, y, w, d, 3); ctx.fill();
-  const ix = x + w * 0.05, iy = y + d * 0.12, iw = w * 0.9, ih = d * 0.8;
+  ctx.font = font(Math.round(lh * 0.86), 'bold'); ctx.fillText('10', x + w / 2, fy + fh / 2 + lh * 0.05);
+  // верхняя грань: обод и нутро с крупными плодами
+  ctx.fillStyle = WOOD.top; rr(x, y, w, d, 3); ctx.fill();
+  const ix = x + w * 0.08, iy = y + d * 0.16, iw = w * 0.84, ih = d * 0.72;
   ctx.fillStyle = WOOD.inner; rr(ix, iy, iw, ih, 2); ctx.fill();
-  const fr = Math.min(iw / 10.6, ih / 3.6);
-  if (crop === 'banana') {
-    // связка из 10 бананов: два ряда по 5, общий черенок
-    for (let row = 0; row < 2; row++) {
-      for (let i = 0; i < 5; i++) {
-        const bx = ix + iw * (0.13 + i * 0.185), by = iy + ih * (row ? 0.66 : 0.34);
-        drawFruitRaw('banana', bx, by, fr * 1.05);
-      }
-    }
-    ctx.fillStyle = '#6D4C41'; rr(ix + iw * 0.02, iy + ih * 0.38, iw * 0.05, ih * 0.3, 1); ctx.fill();
-  } else {
-    for (let row = 0; row < 2; row++) {
-      for (let i = 0; i < 5; i++) {
-        drawFruitRaw(crop, ix + iw * (0.1 + i * 0.2), iy + ih * (row ? 0.68 : 0.32), fr);
-      }
-    }
+  if (o.fruits !== false) {
+    const r = Math.min(iw / 6.2, d * 0.42);
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 4, y - r * 2, w + 8, d + r * 2); ctx.clip();
+    [[0.18, 0.3], [0.5, 0.24], [0.82, 0.3], [0.33, 0.78], [0.67, 0.78]].forEach(([fx, fy2]) =>
+      drawFruitRaw(crop, ix + iw * fx, iy + ih * fy2 - r * 0.25, r));
+    ctx.restore();
   }
-  ctx.strokeStyle = 'rgba(255,230,180,0.55)'; ctx.lineWidth = 1.2;
-  line(x + 3, y + 1.2, x + w - 3, y + 1.2);
-  if (o.glow) {
-    ctx.strokeStyle = o.glow; ctx.lineWidth = 3;
-    rr(x - 3, y - 3, w + 6, d + fh + 6, 6); ctx.stroke();
-  }
+  ctx.strokeStyle = 'rgba(255,235,190,0.6)'; ctx.lineWidth = 1.5; line(x + 3, y + 1.5, x + w - 3, y + 1.5);
+  if (o.glow) { ctx.strokeStyle = o.glow; ctx.lineWidth = 4; rr(x - 4, y - 4, w + 8, d + fh + 8, 7); ctx.stroke(); }
   ctx.restore();
 }
 
 function drawFruitRaw(crop, x, y, r) { (FRUITS[crop] || FRUITS.apple)(x, y, r); }
 
-/* ============================ плетёная корзина ============================ */
-/** rect: { x, y, w, open, wall } — проём-эллипс сверху высотой open и стенка высотой wall.
-    part 'back' — дно и задний край (до плодов), 'front' — передняя стенка и табличка (после). */
-export function drawWicker(c, rect, part, o = {}) {
+/* ============================ лоток для поштучных плодов ============================ */
+/** Приподнятый деревянный лоток: rect { x, y, w, d, fh, legs } — верхняя грань w×d (y — её верх),
+    передняя стенка fh, ножки legs. Плоды рисует вызывающий между частями 'back' и 'front'.
+    'front' — стенка с табличкой «[плод] N» (единицы — оранжевые). o: { count, glow } */
+export function drawTray(c, crop, rect, part, o = {}) {
   useCtx(c);
-  const { x, y, w, open, wall } = rect;
-  const cx = x + w / 2, cy = y + open / 2, rx = w / 2, ry = open / 2;
+  const { x, y, w, d, fh, legs } = rect;
   ctx.save();
   if (part === 'back') {
-    ctx.fillStyle = 'rgba(70,40,10,0.25)'; ellipse(cx + 4, cy + wall + ry * 0.4, rx * 1.02, ry * 0.7); ctx.fill();
-    const g = ctx.createLinearGradient(0, y, 0, y + open);
-    g.addColorStop(0, '#6A4320'); g.addColorStop(1, '#8B5A2B');
-    ctx.fillStyle = g; ellipse(cx, cy, rx, ry); ctx.fill();
-    ctx.strokeStyle = '#A8763D'; ctx.lineWidth = Math.max(3, ry * 0.22);
-    ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.97, ry * 0.92, 0, Math.PI, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(60,35,10,0.24)'; ellipse(x + w / 2 + 6, y + d + fh + legs, w * 0.56, 10); ctx.fill();
+    // ножки
+    ctx.fillStyle = WOOD.slatD;
+    for (const lx of [x + 8, x + w - 20]) { rr(lx, y + d + fh - 4, 12, legs + 4, 3); ctx.fill(); }
+    // дно и бортики
+    ctx.fillStyle = WOOD.slat; rr(x, y, w, d, 6); ctx.fill();
+    ctx.fillStyle = WOOD.inner; rr(x + 7, y + 6, w - 14, d - 10, 4); ctx.fill();
     ctx.restore();
     return;
   }
-  // передняя стенка: нижняя половина обода и выпуклый бок
-  ctx.beginPath();
-  ctx.moveTo(x, cy);
-  ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, true);
-  ctx.lineTo(x + w * 0.92, cy + wall);
-  ctx.quadraticCurveTo(cx, cy + wall + ry * 0.85, x + w * 0.08, cy + wall);
-  ctx.closePath();
-  const g = ctx.createLinearGradient(0, cy, 0, cy + wall + ry);
-  g.addColorStop(0, '#E2AD62'); g.addColorStop(1, '#A8712F');
-  ctx.fillStyle = g; ctx.fill();
-  ctx.save(); ctx.clip();
-  ctx.strokeStyle = 'rgba(110,65,20,0.4)'; ctx.lineWidth = Math.max(1, wall * 0.06);
-  const step = Math.max(5, wall * 0.22);
-  for (let yy = cy + step * 0.6; yy < cy + wall + ry; yy += step) {
-    ctx.beginPath();
-    for (let xx = x; xx <= x + w; xx += step) ctx.lineTo(xx, yy + ((xx - x) / step % 2 < 1 ? 1.5 : -1.5));
-    ctx.stroke();
+  const fy = y + d;
+  const g = ctx.createLinearGradient(0, fy, 0, fy + fh);
+  g.addColorStop(0, WOOD.slatL); g.addColorStop(1, WOOD.slat);
+  ctx.fillStyle = g; rr(x, fy - 6, w, fh + 6, 5); ctx.fill();
+  ctx.fillStyle = 'rgba(255,240,200,0.55)'; ctx.fillRect(x + 4, fy - 5, w - 8, 3);
+  if (o.count != null) {
+    const th = fh * 0.86, tw = Math.max(th * 2.3, w * 0.62), tx = x + w / 2 - tw / 2, ty = fy - 6 + (fh + 6 - th) / 2;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; rr(tx + 1, ty + 2, tw, th, 7); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; rr(tx, ty, tw, th, 7); ctx.fill();
+    ctx.strokeStyle = '#F08A00'; ctx.lineWidth = 2.5; rr(tx, ty, tw, th, 7); ctx.stroke();
+    drawFruitRaw(crop, tx + th * 0.6, ty + th / 2 + 1, th * 0.34);
+    ctx.fillStyle = '#F07800'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = font(Math.round(th * 0.78), 'bold'); ctx.fillText(String(o.count), tx + tw / 2 + th * 0.4, ty + th / 2 + 1);
   }
-  for (let xx = x + step; xx < x + w; xx += step * 1.6) line(xx, cy, xx + 2, cy + wall + ry);
+  if (o.glow) { ctx.strokeStyle = o.glow; ctx.lineWidth = 4; rr(x - 5, y - 5, w + 10, d + fh + 10, 9); ctx.stroke(); }
   ctx.restore();
-  // передний обод
-  ctx.strokeStyle = '#EFC07A'; ctx.lineWidth = Math.max(3, ry * 0.24);
-  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.98, ry * 0.94, 0, 0, Math.PI); ctx.stroke();
-  ctx.strokeStyle = 'rgba(120,70,20,0.5)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.98, ry * 0.94, 0, 0, Math.PI); ctx.stroke();
+}
 
-  // яркая табличка с числом плодов (единицы — оранжевые)
-  if (o.tag != null) {
-    const tw = Math.max(30, w * 0.36), th = Math.max(22, wall * 0.74);
-    const tx = cx - tw / 2, ty = cy + wall * 0.18 + ry * 0.2;
-    ctx.strokeStyle = '#5D4037'; ctx.lineWidth = 1.5;
-    line(cx - tw * 0.3, ty, cx - tw * 0.18, cy + 2); line(cx + tw * 0.3, ty, cx + tw * 0.18, cy + 2);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(tx + 2, ty + 3, tw, th, 6); ctx.fill();
-    ctx.fillStyle = o.tagBg || '#FFFFFF'; rr(tx, ty, tw, th, 6); ctx.fill();
-    ctx.strokeStyle = o.tagBorder || '#F08A00'; ctx.lineWidth = 2.5; rr(tx, ty, tw, th, 6); ctx.stroke();
-    ctx.fillStyle = o.tagColor || '#F07800'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const txt = String(o.tag);
-    ctx.font = font(Math.round(th * (txt.length > 3 ? 0.5 : 0.82)), 'bold');
-    ctx.fillText(txt, cx, ty + th / 2 + 1);
-  }
-  if (o.glow) {
-    ctx.strokeStyle = o.glow; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(cx, cy + wall * 0.4, rx + 6, ry + wall * 0.7, 0, 0, TAU); ctx.stroke();
-  }
+/** Ручная корзинка с плодами (в руках фермера). (x, y) — центр. */
+export function drawHandBasket(c, crop, x, y, s, n) {
+  useCtx(c);
+  ctx.save();
+  const w = s * 1.25, h = s * 0.62, top = y - h * 0.2;
+  ctx.strokeStyle = '#8B5A2B'; ctx.lineWidth = s * 0.07;
+  ctx.beginPath(); ctx.arc(x, top, w * 0.42, Math.PI, 0); ctx.stroke();
+  const r = s * 0.17, k = Math.min(n, 5);
+  for (let i = 0; i < k; i++) drawFruitRaw(crop, x + (i - (k - 1) / 2) * r * 1.5, top - r * 0.2 - (i % 2) * r * 0.5, r);
+  const g = ctx.createLinearGradient(0, top, 0, top + h);
+  g.addColorStop(0, '#E2AD62'); g.addColorStop(1, '#A8712F');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(x - w / 2, top); ctx.lineTo(x + w / 2, top); ctx.lineTo(x + w * 0.4, top + h); ctx.lineTo(x - w * 0.4, top + h); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(110,65,20,0.4)'; ctx.lineWidth = 1.2; line(x - w * 0.45, top + h * 0.5, x + w * 0.45, top + h * 0.5);
+  ctx.restore();
+}
+
+/* ============================ двор: корова, стог, бочка, тачка, куст ============================ */
+/** Пятнистая корова сбоку (мордой влево). (x, y) — точка между копытами. */
+export function drawCow(c, x, y, s = 1, time = 0) {
+  useCtx(c);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(40,60,10,0.25)'; ellipse(6, 0, 66, 11); ctx.fill();
+  ctx.fillStyle = '#E8E2DA';
+  for (const lx of [-40, -22, 22, 40]) { rr(lx - 6, -40, 12, 40, 4); ctx.fill(); }
+  ctx.fillStyle = '#5D4037'; for (const lx of [-40, -22, 22, 40]) { rr(lx - 6, -6, 12, 6, 2); ctx.fill(); }
+  ctx.fillStyle = '#FAF7F2'; rr(-56, -84, 112, 52, 24); ctx.fill();
+  ctx.fillStyle = '#3E3A36';
+  ellipse(-14, -66, 16, 11, 0.3); ctx.fill(); ellipse(26, -52, 13, 9, -0.2); ctx.fill(); ellipse(40, -74, 9, 7); ctx.fill();
+  ctx.fillStyle = '#F8BBD0'; ellipse(20, -32, 12, 6); ctx.fill();
+  // хвост
+  const sw = Math.sin(time * 2.2) * 0.25;
+  ctx.strokeStyle = '#E8E2DA'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(54, -78); ctx.quadraticCurveTo(68, -60 + sw * 20, 62 + sw * 10, -40); ctx.stroke();
+  ctx.fillStyle = '#3E3A36'; circle(62 + sw * 10, -38, 5); ctx.fill();
+  // голова
+  const nod = Math.sin(time * 1.3) * 2;
+  ctx.save(); ctx.translate(-60, -76 + nod);
+  ctx.fillStyle = '#FAF7F2'; rr(-24, -20, 36, 40, 14); ctx.fill();
+  ctx.fillStyle = '#F4B6A0'; rr(-28, 6, 42, 22, 11); ctx.fill();
+  ctx.fillStyle = '#C97F6A'; circle(-16, 16, 3); ctx.fill(); circle(2, 16, 3); ctx.fill();
+  ctx.fillStyle = '#3E3A36'; circle(-14, -4, 3.5); ctx.fill(); circle(4, -4, 3.5); ctx.fill();
+  ctx.fillStyle = '#E8DCC8'; ellipse(-22, -22, 4, 9, -0.5); ctx.fill(); ellipse(10, -22, 4, 9, 0.5); ctx.fill();
+  ctx.fillStyle = '#FAF7F2'; ellipse(-30, -10, 10, 5, 0.4); ctx.fill(); ellipse(18, -10, 10, 5, -0.4); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+export function drawHaystack(c, x, y, s = 1) {
+  useCtx(c);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(40,60,10,0.25)'; ellipse(8, 0, 78, 14); ctx.fill();
+  const g = ctx.createLinearGradient(0, -120, 0, 0);
+  g.addColorStop(0, '#F7DC7A'); g.addColorStop(1, '#D9A93E');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-74, 0); ctx.quadraticCurveTo(-70, -116, 0, -122); ctx.quadraticCurveTo(70, -116, 74, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(160,110,30,0.35)'; ctx.lineWidth = 3;
+  for (const yy of [-36, -72]) { ctx.beginPath(); ctx.moveTo(-66, yy + 6); ctx.quadraticCurveTo(0, yy - 6, 66, yy + 6); ctx.stroke(); }
+  ctx.restore();
+}
+
+export function drawBarrel(c, x, y, s = 1) {
+  useCtx(c);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(40,60,10,0.25)'; ellipse(5, 0, 30, 8); ctx.fill();
+  const g = ctx.createLinearGradient(-26, 0, 26, 0);
+  g.addColorStop(0, '#8A5528'); g.addColorStop(0.45, '#C78A4C'); g.addColorStop(1, '#7A4A22');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(-22, -70); ctx.quadraticCurveTo(-30, -35, -22, 0); ctx.lineTo(22, 0); ctx.quadraticCurveTo(30, -35, 22, -70); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5E6A70'; for (const yy of [-58, -14]) { rr(-26, yy, 52, 6, 3); ctx.fill(); }
+  ctx.fillStyle = '#6E4423'; ellipse(0, -70, 22, 7); ctx.fill();
+  ctx.restore();
+}
+
+export function drawWheelbarrow(c, x, y, s = 1) {
+  useCtx(c);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(40,60,10,0.25)'; ellipse(0, 0, 58, 9); ctx.fill();
+  ctx.strokeStyle = '#6D4C41'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  line(10, -30, 62, -52); line(-10, -30, 0, 0);
+  ctx.fillStyle = '#2E9D48';
+  ctx.beginPath(); ctx.moveTo(-52, -62); ctx.lineTo(24, -62); ctx.lineTo(12, -26); ctx.lineTo(-40, -26); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(-50, -62, 72, 5);
+  ctx.fillStyle = '#262626'; circle(-44, -14, 14); ctx.fill();
+  ctx.fillStyle = '#FFC107'; circle(-44, -14, 6); ctx.fill();
+  ctx.restore();
+}
+
+/** Куст клубники (низкий, с крупными ягодами). */
+export function drawBerryBush(c, x, y, s = 1) {
+  useCtx(c);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = 'rgba(40,60,10,0.25)'; ellipse(4, 0, 46, 10); ctx.fill();
+  [[-26, -16, 20], [0, -26, 24], [26, -16, 20], [-10, -10, 18], [14, -8, 18]].forEach(([dx, dy, r], i) => {
+    ctx.fillStyle = i % 2 ? '#43A047' : '#4CAF50'; circle(dx, dy, r); ctx.fill();
+  });
+  [[-22, -12], [6, -18], [24, -8]].forEach(([dx, dy]) => drawFruitRaw('strawberry', dx, dy, 9));
   ctx.restore();
 }
 

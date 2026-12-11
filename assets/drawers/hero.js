@@ -10,6 +10,7 @@
      bounce,             // 0..1 — подпрыгивание при действии
      mood,               // 'neutral' | 'happy' | 'angry' | 'wave'
      carry, carryMax,    // стопка предметов в руках
+     carryBadge,         // необязательно: текст значка над ношей (по умолчанию «×n»; false — без значка)
      crateDrawer,        // необязательно: свой отрисовщик ящика (c, x, y, size, item, opts), по умолчанию drawCrate
      outfit,             // 'default' | 'warehouse' | 'architect' | 'scientist' | … (см. OUTFITS)
                          // или { helmet, suit, palette }; null / 'hidden' — герой не рисуется
@@ -95,16 +96,19 @@ export function drawHero(c, o) {
     useCtx(c);
     ctx.fillStyle = suit === 'space_suit' ? pal.dark : SKIN;
     circle(-24, -104 + bob, 6); ctx.fill(); circle(24, -104 + bob, 6); ctx.fill();
+    const badge = o.carryBadge === undefined ? '×' + n : o.carryBadge;
     const full = o.carryMax && n >= o.carryMax;
-    const bs = 1 + (o.bounce || 0) * 0.35;
-    ctx.save();
-    ctx.translate(40, -118 + bob); ctx.scale(bs, bs);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(-19, -13, 42, 30, 15); ctx.fill();
-    ctx.fillStyle = full ? '#e53935' : '#2b3a55'; rr(-21, -16, 42, 30, 15); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = font(19); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('×' + n, 0, 0);
-    ctx.restore();
+    if (badge) {
+      const bs = 1 + (o.bounce || 0) * 0.35;
+      ctx.save();
+      ctx.translate(40, -118 + bob); ctx.scale(bs, bs);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; rr(-19, -13, 42, 30, 15); ctx.fill();
+      ctx.fillStyle = full ? '#e53935' : '#2b3a55'; rr(-21, -16, 42, 30, 15); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = font(19); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(badge), 0, 0);
+      ctx.restore();
+    }
   }
 
   // эмоция: значок рядом с головой (лица у героя нет)

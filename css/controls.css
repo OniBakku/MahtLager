@@ -160,6 +160,7 @@
   transition: opacity 0.15s;
 }
 .tc-joy-base.is-active { opacity: 0.95; }
+.tc-layer.joy-ghost .tc-joy-base:not(.is-active) { opacity: 0.4; transform: translate(-50%, -50%) scale(0.82); }
 .tc-joy-knob {
   position: absolute; left: 50%; top: 50%;
   width: 46%; height: 46%; border-radius: 50%;
@@ -300,6 +301,15 @@ body[data-input="touch"] .tc-hints { display: none; }
 /* на планшете клавиатурные бейджи не нужны — только крупная кнопка */
 body[data-input="touch"] .tc-pbtn-key { display: none; }
 .tc-pbtn--wide.tc-btn--green.is-pulsing .tc-pbtn-key { background: #ffe36a; color: #173d1c; border-color: #fff; transform: scale(1.08); box-shadow: 0 2px 0 #b88a00, 0 0 12px rgba(255, 227, 106, 0.9); }
+/* круглая кнопка действия (ВЗЯТЬ / ПОЛОЖИТЬ): значок над подписью */
+.tc-pbtn--round {
+  width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); min-width: 0;
+  padding: 0; border-radius: 50%;
+}
+.tc-pbtn--round .tc-btn-icon { width: calc(var(--u) * 0.5); height: calc(var(--u) * 0.46); }
+.tc-pbtn--round .tc-btn-label { font-size: calc(var(--u) * 0.19); }
+/* moveHintTouch: false — на планшете подсказки движения нет (джойстик и так виден) */
+body[data-input="touch"] .tc-layer--panel.no-touch-hint .tc-move-hint { display: none; }
 
 /* компактная подсказка движения слева внизу */
 .tc-move-hint {
@@ -318,8 +328,8 @@ body[data-input="touch"] .tc-pbtn-key { display: none; }
 }
 body[data-input="desktop"] .tc-mh-touch,
 body[data-input="touch"] .tc-mh-desk { display: none; }
-/* на планшете джойстик чуть выше, чтобы не перекрывать подсказку */
-body[data-input="touch"] .tc-layer--panel .tc-joy-base { top: calc(100% - var(--joy) / 2 - 54px - var(--safe-bottom)); }
+/* на планшете джойстик чуть выше, если видна подсказка движения */
+body[data-input="touch"] .tc-layer--panel.has-move-hint:not(.no-touch-hint) .tc-joy-base { top: calc(100% - var(--joy) / 2 - 54px - var(--safe-bottom)); }
 
 /* ===================== калькулятор (calculator_modal.js) ===================== */
 .calc-overlay {

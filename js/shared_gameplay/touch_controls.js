@@ -14,7 +14,11 @@
      joystick: true,
      layout: 'classic' | 'panel',
      moveLabel: 'keyMoveAction',   // ключ перевода подписи к WASD (например, 'keyMoveCrane')
+     joyZone: { w: '30%', h: '40%' } — зона джойстика меньше стандартной (касания выше и правее
+                         уходят в сцену: например, кнопки на объектах)
      moveHint: false     — без подсказки движения слева внизу (управление и так очевидно)
+     moveHintTouch: false — подсказка движения только на ПК, на планшете её нет
+     joyGhost: true      — джойстик без касания почти прозрачный и чуть меньше (не закрывает сцену)
      moveKey, touchKey, touchLabel — необязательно: свои ключи подсказки движения вместо
                          «WASD / стрелки» и «джойстик» (например, для перетаскивания пальцем)
      buttons: [{ id: 'action', keyLabel: 'keySpace', label: 'ВЗЯТЬ', variant: 'green', icon: 'up', size: 'big', onPress }],
@@ -62,7 +66,11 @@ export class TouchControls {
     if (this.opts.joystick) this._buildJoystick();
     if (this.panel) {
       this._buildPanel();
-      if (this.opts.moveHint !== false) this._buildMoveHint();
+      if (this.opts.moveHint !== false) {
+        this._buildMoveHint();
+        this.root.classList.add('has-move-hint');
+        if (this.opts.moveHintTouch === false) this.root.classList.add('no-touch-hint');
+      }
       this.refreshTexts();
       for (const [id, entry] of this.buttons) this.setButton(id, entry.cfg);
     } else {
@@ -110,6 +118,9 @@ export class TouchControls {
     base.innerHTML = '<span class="tc-joy-arrow a-up"></span><span class="tc-joy-arrow a-right"></span><span class="tc-joy-arrow a-down"></span><span class="tc-joy-arrow a-left"></span>';
     base.appendChild(knob);
     zone.appendChild(base);
+    // зона джойстика: по умолчанию 42% × 62% экрана слева внизу; joyZone: { w, h } — своя (CSS-размеры)
+    if (this.opts.joyZone) { zone.style.width = this.opts.joyZone.w; zone.style.height = this.opts.joyZone.h; }
+    if (this.opts.joyGhost) this.root.classList.add('joy-ghost');
     this.root.appendChild(zone);
     this.zone = zone; this.base = base; this.knob = knob;
 

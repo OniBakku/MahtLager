@@ -1,127 +1,104 @@
-/* Геометрия «Фруктового сада» в логическом мире 1600×900.
+/* Геометрия «Фруктового сада» в логическом мире 1600×900 (вид сбоку-сверху, 2.5D).
 
-   Крупная, спокойная композиция для детского пальца:
-     • верхняя половина — прямая грунтовая дорога; трактор (капотом направо) въезжает слева,
-       останавливается у правого края и уезжает вправо. Прицеп из 3 отделов занимает почти всю
-       ширину; над каждым отделом на стойках — табличка-заказ (приезжает вместе с прицепом);
-     • нижняя половина — амбар слева (стопки ящиков «10» и корзина ≤ 9) и фермер справа,
-       который «говорит» подсказки. Правый нижний угол занят DOM-кнопкой «Отправить трактор».
+   Верх — грунтовая дорога: красный трактор (капотом направо) тянет три прицепа, у каждого свой
+   урожай. В прицепе слева — стопки высоких реечных ящиков «10» (3 стопки по 1–3 ящика),
+   справа — приподнятый лоток для поштучных плодов с табличкой-числом. Над прицепом — табло
+   «[плод] Сейчас X → Цель Y  ±N». Когда трактор встал, с каждого прицепа опускается широкий
+   пандус во всю длину — фермер подходит к прицепу в любом месте.
 
-   Все координаты прицепа и трактора заданы для СТОЯНКИ; пока трактор едет, рендер просто
-   сдвигает ту же картинку по горизонтали (rigPose). */
+   Середина — полоса двора, по которой ходит фермер. Низ — под каждым прицепом его склад той же
+   формы (ящики слева, лоток справа): идти «прямо вниз / прямо вверх». Справа за изгородью — луг
+   (корова, стог, бочки, тачка), туда фермер не заходит.
+   Правый нижний угол занят кнопками, левый нижний — джойстиком.
+
+   Координаты прицепов и трактора заданы для СТОЯНКИ; пока трактор едет, рендер сдвигает
+   ту же картинку по горизонтали (rigShift). */
 
 export const W = 1600, H = 900;
 export const HUD_H = 56;
-export const PARK_Y = 342;                         // осевая линия трактора на стоянке
-export const TRACTOR_SCALE = 1.25;                 // трактор крупнее базового рисунка (220 px)
+export const PARK_Y = 332;                         // осевая линия трактора на стоянке
+export const TRACTOR_SCALE = 1.25;
 
-export const RIG = {
-  front: 1588,                                     // нос трактора на стоянке
-  tractorLen: 220 * TRACTOR_SCALE,
-  gap: 18,                                         // сцепка
-  comp: 407, part: 14, end: 12,                    // ширина отдела, перегородки, торцевые борта
-};
-RIG.trailerLen = RIG.comp * 3 + RIG.part * 2 + RIG.end * 2;
-RIG.trailerFront = RIG.front - RIG.tractorLen - RIG.gap;
-RIG.trailerRear = RIG.trailerFront - RIG.trailerLen;
-RIG.length = RIG.tractorLen + RIG.gap + RIG.trailerLen;
+/** Прицеп i: x-координата левого края. */
+export const TRAILER = { x0: 18, w: 404, gap: 26 };
+export const trailerX = i => TRAILER.x0 + i * (TRAILER.w + TRAILER.gap);
 
-/** Пол прицепа (верхняя грань) и передний борт (на нём кнопки «распаковать / упаковать»). */
-export const BED = { top: 158, bottom: 354, front: 420 };
+export const RIG = { front: 1588, tractorLen: 220 * TRACTOR_SCALE };
+RIG.rear = TRAILER.x0;
+RIG.length = RIG.front - RIG.rear;
+RIG.hitchX = trailerX(2) + TRAILER.w;              // передний борт 3-го прицепа → фаркоп трактора
 
-/** Отдел i (0…2) — прямоугольник пола. */
-export function compRect(i) {
-  const x = RIG.trailerRear + RIG.end + i * (RIG.comp + RIG.part);
-  return { x, y: BED.top, w: RIG.comp, h: BED.bottom - BED.top, cx: x + RIG.comp / 2 };
+/** Прицеп по вертикали: задний борт, пол (основание стопок), передний борт, низ пандуса. */
+export const BED = { top: 148, base: 318, front: 322, wall: 352, ramp: 440 };
+
+/** Реечный ящик: ширина, высота передней стенки, глубина верхней грани; 3 стопки до 3 ящиков. */
+export const CRATE = { w: 74, fh: 50, d: 22, pitch: 78, ox: 14, cols: 3, levels: 3 };
+/** Ящик k в стопках на линии base (x0 — левый край прицепа или склада). */
+export function crateAt(x0, base, k) {
+  const col = k % CRATE.cols, lvl = Math.floor(k / CRATE.cols);
+  const x = x0 + CRATE.ox + col * CRATE.pitch;
+  const frontTop = base - (lvl + 1) * CRATE.fh;
+  return { x, y: frontTop - CRATE.d, w: CRATE.w, fh: CRATE.fh, d: CRATE.d };
+}
+export const trailerCrate = (i, k) => crateAt(trailerX(i), BED.base, k);
+
+/** Лоток для поштучных плодов (верхняя грань w×d, стенка fh, ножки legs). */
+export const TRAY = { ox: 254, w: 138, d: 66, fh: 34, legs: 40 };
+export function trayAt(x0, base) {
+  return { x: x0 + TRAY.ox, y: base - TRAY.legs - TRAY.fh - TRAY.d, w: TRAY.w, d: TRAY.d, fh: TRAY.fh, legs: TRAY.legs };
+}
+export const trailerTray = i => trayAt(trailerX(i), BED.base);
+
+/** Место k-го плода в лотке: 5 в ряд, 4 ряда от дальнего к ближнему (до 20 плодов). */
+export function trayFruitPos(tray, k, r) {
+  const col = k % 5, row = Math.floor(k / 5) % 4;
+  return { x: tray.x + 19 + col * 25 + (row % 2 ? 6 : 0), y: tray.y + 14 + row * 13 - r * 0.2 };
 }
 
-/** Ящик-десяток в отделе: верхняя грань w×d + передняя стенка fh. Сетка 3×3, ряды от дальнего. */
-export const CRATE = { w: 82, d: 34, fh: 26, pitchX: 84, pitchY: 62, ox: 8, oy: 6 };
-export function crateSlot(i, k) {
-  const r = compRect(i);
-  const col = k % 3, row = Math.floor(k / 3);
-  return { x: r.x + CRATE.ox + col * CRATE.pitchX, y: r.y + CRATE.oy + row * CRATE.pitchY, w: CRATE.w, d: CRATE.d, fh: CRATE.fh };
-}
-/** Область ящиков отдела (для попадания пальцем). */
-export function crateArea(i) {
-  const r = compRect(i);
-  return { x: r.x, y: r.y, w: CRATE.ox + CRATE.pitchX * 3, h: r.h };
-}
+/** Граница зон «ящики | лоток» внутри прицепа / склада (по x фермера от левого края). */
+export const SPLIT = 248;
 
-/** Корзинка отдела: проём (эллипс) сверху + передняя стенка с табличкой-числом. */
-export const BASKET = { ox: 266, oy: 46, w: 136, open: 62, wall: 58 };
-export function basketRect(i) {
-  const r = compRect(i);
-  return { x: r.x + BASKET.ox, y: r.y + BASKET.oy, w: BASKET.w, open: BASKET.open, wall: BASKET.wall, h: BASKET.open + BASKET.wall };
-}
-/** Зона попадания корзинки (с запасом по краям отдела). */
-export function basketArea(i) {
-  const r = compRect(i);
-  return { x: r.x + BASKET.ox - 8, y: r.y, w: r.w - BASKET.ox + 8, h: r.h };
-}
-/** Место k-го плода в корзинке: ряды по 5, каждый следующий ряд — выше по горке. */
-export function basketFruitPos(rect, k, r = 9) {
-  const row = Math.floor(k / 5), col = k % 5;
-  const x = rect.x + rect.w / 2 + (col - 2) * r * 1.75 + (row % 2 ? r * 0.45 : -r * 0.2);
-  const y = rect.y + rect.open * 0.54 - row * r * 0.8;
-  return { x, y };
-}
-
-/** Кнопки на переднем борту отдела: «распаковать» под ящиками, «упаковать» под корзинкой. */
-export function compButtons(i) {
-  const r = compRect(i), y = BED.bottom + 4, h = BED.front - BED.bottom - 8;
-  return {
-    unpack: { x: r.x + 40, y, w: 190, h },
-    pack: { x: r.x + BASKET.ox - 6, y, w: r.w - BASKET.ox + 2, h },
-  };
-}
-
-/** Табличка-заказ на стойках над отделом (едет вместе с прицепом). */
-export const BOARD = { y: 64, h: 80, pad: 14 };
+/** Табло-заказ над прицепом (едет вместе с ним). */
+export const BOARD = { y: 58, h: 74, pad: 10 };
 export function boardRect(i) {
-  const r = compRect(i);
-  return { x: r.x + BOARD.pad, y: BOARD.y, w: r.w - BOARD.pad * 2, h: BOARD.h, cx: r.cx };
+  const x = trailerX(i);
+  return { x: x + BOARD.pad, y: BOARD.y, w: TRAILER.w - BOARD.pad * 2, h: BOARD.h };
 }
 
-/** Амбар-навес слева внизу: стопки ящиков по 5 (4 стопки) и большая корзина (≤ 9 плодов). */
-export const BARN = { x: 16, y: 474, w: 800, h: 418 };
-export const BCRATE = { w: 108, d: 34, fh: 44, cols: 4, levels: 5, x0: 44, pitchX: 120, base: 872 };
-export function barnCrateSlot(k) {
-  const col = Math.floor(k / BCRATE.levels), lvl = k % BCRATE.levels;
-  const x = BCRATE.x0 + col * BCRATE.pitchX;
-  const frontTop = BCRATE.base - (lvl + 1) * BCRATE.fh;
-  return { x, y: frontTop - BCRATE.d, w: BCRATE.w, d: BCRATE.d, fh: BCRATE.fh };
+/** Кнопка «плоды → ящик» на пандусе перед лотком (этапы с переходом через десяток). */
+export function packButton(i) {
+  const t = trailerTray(i);
+  return { x: t.x + 4, y: BED.wall + 12, w: t.w - 8, h: 60 };
 }
-export const BARN_CRATES_AREA = { x: 30, y: 580, w: 520, h: 300 };
-export const BARN_BASKET = { x: 586, y: 708, w: 206, open: 86, wall: 72, h: 158 };
 
-/** Фермер и его пузырь-подсказка. */
-export const FARMER = { x: 950, y: 872, scale: 1.45 };
-export const HINT = { x: 1240, y: 560, maxW: 640 };
+/** Склад урожая i во дворе — прямо под прицепом i, той же формы. */
+export const STORE = { base: 772 };
+export const storeCrate = (i, k) => crateAt(trailerX(i), STORE.base, k);
+export const storeTray = i => trayAt(trailerX(i), STORE.base);
 
-/** Радиусы плодов: в корзинке отдела, в корзине амбара, в руке. */
-export const FRUIT_R = { comp: 13, barn: 17, drag: 21 };
+/** Полоса двора, где ходит фермер (координаты ступней): от пандусов до верха складов —
+    склады ниже, к ним подходят сверху, и стопки не заслоняют фермера. Луг справа огорожен. */
+export const YARD = { minX: 36, maxX: 1280, top: 470, rampTop: 392, maxY: 580 };
+export const MEADOW_X = 1300;
 
-export const TIMINGS = { arrive: 2.8, leave: 2.4, nextAfter: 1.2, fly: 0.32, flyCrate: 0.36 };
+/** Где фермер «у прицепа» (верх полосы двора и пандус) и «у склада» (низ полосы): без пустой середины. */
+export const REACH = { trailerMaxY: 500, storeMinY: 501 };
+
+/** Подсказка — облачко-реплика фермера: наибольшая ширина. */
+export const HINT = { maxW: 620 };
+
+/** Радиусы плодов: в лотке и в полёте. */
+export const FRUIT_R = { tray: 12, fly: 13 };
+
+export const TIMINGS = { arrive: 2.8, leave: 2.4, nextAfter: 1.0, fly: 0.3, flyCrate: 0.34 };
 
 /* ===================== путь трактора: прямая дорога ===================== */
 /** s — координата x носа трактора. На стоянке s = RIG.front. */
 export const S_PARK = RIG.front;
-/** Откуда заезжает трактор (весь прицеп за левым краем) и куда уезжает (за правый). */
-export const S_START = -60;
-export const S_GONE = W + RIG.length + 80;
+export const S_START = -60;                            // весь поезд за левым краем
+export const S_GONE = W + RIG.length + 80;             // весь поезд за правым краем
 
-/** Центры тел на стоянке — от них считается сдвиг картинки. */
-export const PARKED = {
-  tractor: { x: RIG.front - RIG.tractorLen / 2, y: PARK_Y },
-  trailer: { x: RIG.trailerFront - RIG.trailerLen / 2, y: PARK_Y },
-};
-
-/** Позы трактора и прицепа при носе трактора в sFront (дорога прямая — только сдвиг). */
-export function rigPose(sFront) {
-  const dx = sFront - S_PARK;
-  return {
-    tractor: { x: PARKED.tractor.x + dx, y: PARK_Y, a: 0 },
-    trailer: { x: PARKED.trailer.x + dx, y: PARK_Y, a: 0 },
-  };
-}
+/** Сдвиг картинки поезда, когда нос трактора в s. */
+export const rigShift = s => s - S_PARK;
+/** Центр трактора на стоянке. */
+export const TRACTOR_C = { x: RIG.front - RIG.tractorLen / 2, y: PARK_Y };

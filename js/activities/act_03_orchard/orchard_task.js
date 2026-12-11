@@ -1,14 +1,13 @@
 /* Генератор заказов «Фруктового сада» (только логика, без DOM и Canvas).
 
    buildWave(stage) → {
-     comps: [{ dir: '+' | '−', start, target, crates, loose, cross }] ×3,
-     barnCrates,   // ящиков в амбаре
-     barnLoose,    // поштучных плодов в корзине амбара (0…9)
+     comps: [{ dir: '+' | '−', start, target, crates, loose, cross,
+               store: { crates, loose } }] ×3     // склад этого урожая во дворе (плодов 0…9)
    }
    Гарантии:
      • все числа в пределах 0…99, ящиков в отделе ≤ MAX_CRATES, плодов в корзинке ≤ MAX_LOOSE;
-     • kind 'tens'  — только круглые числа, корзина амбара пуста;
-     • kind 'ones'  — без перехода через десяток, и плодов в амбаре хватает на все «+»
+     • kind 'tens'  — только круглые числа, лотки склада пусты;
+     • kind 'ones'  — без перехода через десяток, и плодов на складе хватает на все «+»
        (без распаковки), значит заказ решается монотонно, без «перебора»;
      • kind 'cross' — часть отделов (crossShare) требует перехода через десяток:
        '+' 38 → 45, '−' 53 → 38; решается ящиками + распаковкой/упаковкой.
@@ -19,7 +18,8 @@ import { randInt, shuffle } from '../../core/utils.js';
 
 export const MAX_CRATES = 9;     // мест для ящиков в отделе (3×3)
 export const MAX_LOOSE = 19;     // плодов в корзинке отдела
-export const BARN_LOOSE_MAX = 9; // плодов в корзине амбара — не больше 9
+export const BARN_LOOSE_MAX = 9; // плодов в лотке склада — не больше 9 (десятый упаковывается в ящик)
+export const STORE_CRATES_MAX = 9; // ящиков на складе при выдаче (стопки 3×3)
 
 const rnd = ([a, b] = [0, 0]) => randInt(a, b);
 
@@ -100,20 +100,16 @@ export function buildWave(st) {
     if (new Set(comps.map(c => c.target)).size < 2) continue;
     for (const c of comps) c.start = c.crates * 10 + c.loose;
 
-    // ящики амбара: на все '+' и ещё запас
-    const needCrates = comps.reduce((s, c) => s + (c.dir === '+' ? Math.max(0, Math.floor(c.target / 10) - c.crates) + (c.cross ? 1 : 0) : 0), 0);
-    const barnCrates = Math.min(18, Math.max(4, needCrates + randInt(2, 4)));
-
-    // плоды амбара (не больше 9!)
-    let barnLoose = 0;
-    if (st.kind === 'ones') {
-      const needOnes = comps.reduce((s, c) => s + (c.dir === '+' ? (c.target % 10) - c.loose : 0), 0);
-      if (needOnes > BARN_LOOSE_MAX) continue;      // без распаковки не решить — другой заказ
-      barnLoose = Math.min(BARN_LOOSE_MAX, Math.max(needOnes, 1) + randInt(0, 2));
-    } else if (st.kind === 'cross') {
-      barnLoose = randInt(3, BARN_LOOSE_MAX);
+    // склад под каждым прицепом (свой урожай): ящиков — на «+» и ещё запас, плодов — не больше 9
+    for (const c of comps) {
+      const needCrates = c.dir === '+' ? Math.max(0, Math.floor(c.target / 10) - c.crates) + (c.cross ? 1 : 0) : 0;
+      const crates = Math.min(STORE_CRATES_MAX, Math.max(2, needCrates + randInt(1, 2)));
+      let loose = 0;
+      if (st.kind === 'ones') loose = Math.min(BARN_LOOSE_MAX, Math.max(c.dir === '+' ? (c.target % 10) - c.loose : 0, 1) + randInt(0, 2));
+      else if (st.kind === 'cross') loose = randInt(5, BARN_LOOSE_MAX);
+      c.store = { crates, loose };
     }
-    return { comps, barnCrates, barnLoose };
+    return { comps };
   }
   return null;
 }
