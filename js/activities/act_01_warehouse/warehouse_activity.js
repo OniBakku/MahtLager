@@ -22,15 +22,11 @@ import { getTheme, DEFAULT_THEME } from '../../data/items.js';
 import { approach, clamp, lerp, easeOutCubic, easeInCubic, easeInOut, dist, distToRect, pick } from '../../core/utils.js';
 import { WAREHOUSE_LOCALES } from './locales.js';
 import { WAREHOUSE_CONFIG, carryCapacityFor } from './stages.js';
-import { LAYOUT as L, TIMINGS as T, TRUCK_COLORS, buildZone } from './layout.js';
+import { LAYOUT as L, TIMINGS as T, TRUCK_COLORS, buildZone, palletLayout } from './layout.js';
 import { makeOrder, checkOrder, hasMinus } from './order_generator.js';
 import { renderWarehouse, drawFormula } from './warehouse_render.js';
 
 registerLocales(WAREHOUSE_LOCALES);
-
-/* Порядок заполнения паллет сетки 3×3 (индексы: слева направо, сверху вниз).
-   Сначала центр и ближняя к зоне погрузки сторона; дальний левый нижний угол остаётся пустым при 8 видах. */
-const PALLET_ORDER = [4, 1, 7, 5, 2, 8, 3, 0, 6];
 
 export default class WarehouseActivity extends BaseActivity {
   async init() {
@@ -45,7 +41,7 @@ export default class WarehouseActivity extends BaseActivity {
     this.zone = [];                                   // [{ item, slot, pop }]
     this.carry = new CarryStack(carryCapacityFor(stage));
     this.player = new PlayerController({ speed: 340, accel: 2600, radius: 22 });
-    this.player.setPosition(L.playerStart.x, L.playerStart.y);
+    this.player.setPosition(this.palletPlan.start.x, this.palletPlan.start.y);
     this.fx = new Effects();
     this.flying = []; this.fading = [];
     this.history = [];
@@ -80,16 +76,18 @@ export default class WarehouseActivity extends BaseActivity {
 
     this.startRound();
     this.showHint(t('wh.hLook'), 3);
+    this.stepPhase = 0;
+    this.music('cozy');
   }
 
   buildPallets() {
+    // сетка паллет под число видов: все поддоны заполнены, лишние места повторяют первые виды
     const ps = L.palletSize;
-    const itemsBySlot = new Array(L.pallets.length).fill(null);
-    this.items.forEach((it, i) => { itemsBySlot[PALLET_ORDER[i]] = it; });
-    this.pallets = L.pallets.map((p, i) => ({
+    this.palletPlan = palletLayout(this.items.length);
+    this.pallets = this.palletPlan.pallets.map((p, i) => ({
       x: p.x, y: p.y,
       rect: { x: p.x - ps.w / 2, y: p.y - ps.h / 2, w: ps.w, h: ps.h },
-      item: itemsBySlot[i],
+      item: this.items[i % this.items.length],
       glow: 0,
     }));
   }
@@ -191,12 +189,12 @@ export default class WarehouseActivity extends BaseActivity {
         return;
       case 'takePallet':
         c.push(tg.pallet.item, 'pallet');
-        p.kick(); this.sound('pick', c.count);
+        p.kick(); this.sound('boxPick', c.count);
         return;
       case 'returnAll': {
         const n = c.count;
         c.clear();
-        p.kick(); this.sound('drop');
+        p.kick(); this.sound('boxDrop');
         this.fx.floater(t('wh.hReturned', { n }), tg.pallet.x, tg.pallet.y - 90, '#fff', 28);
         return;
       }
@@ -211,7 +209,7 @@ export default class WarehouseActivity extends BaseActivity {
         });
         if (bi < 0) return;
         c.push(this.zone.splice(bi, 1)[0].item, 'zone');
-        p.kick(); this.sound('pick', c.count);
+        p.kick(); this.sound('boxPick', c.count);
         return;
       }
       case 'putAll': {
@@ -221,7 +219,7 @@ export default class WarehouseActivity extends BaseActivity {
         const k = Math.min(free.length, c.count);
         for (let i = 0; i < k; i++) this.zone.push({ item: c.pop(), slot: free[i], pop: -i * 0.12 });
         if (!c.isEmpty) this.showHint(t('wh.hZoneFull'));
-        p.kick(); this.sound('drop');
+        p.kick(); this.sound('boxDrop');
         return;
       }
     }
@@ -269,7 +267,7 @@ export default class WarehouseActivity extends BaseActivity {
       });
       this.zone = [];
       this.setPhase('loading');
-      this.sound('success');
+      this.sound('deliver');
     } else {
       r.mood = 'angry';
       this.fx.floater(itemsOk ? t('wh.wrongAnswer') : t('wh.wrongItems'), ds.x + 90, ds.y - 130, '#ff5252', 40);
@@ -306,6 +304,10 @@ export default class WarehouseActivity extends BaseActivity {
         obstacles: this.pallets.map(p => p.rect).concat(L.racks),
         bounds: { minX: f.x + r, maxX: f.x + f.w - r, minY: f.y + 34, maxY: f.y + f.h - 8 },
       });
+      // мягкие шаги — в такт анимации ходьбы героя (полупериод sin(walkT·14))
+      const ph = Math.floor(this.player.walkT * 14 / Math.PI);
+      if (this.player.moving && ph !== this.stepPhase) this.sound('step', ph & 1);
+      this.stepPhase = ph;
     }
     this.target = this.findTarget();
     this.pallets.forEach(p => { p.glow = approach(p.glow, this.target && this.target.pallet === p ? 1 : 0, dt * 6); });

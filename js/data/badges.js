@@ -25,9 +25,9 @@ export const BADGES = [
     id: 'port_captain',
     title: { ru: 'Капитан порта', de: 'Hafenkapitän', en: 'Port captain' },
     description: {
-      ru: 'Пройди все 20 этапов профессии «Портовый оператор»',
-      de: 'Schaffe alle 20 Stufen als Hafenkranführer',
-      en: 'Complete all 20 stages as a port crane operator',
+      ru: 'Пройди все 30 этапов профессии «Портовый оператор»',
+      de: 'Schaffe alle 30 Stufen als Hafenkranführer',
+      en: 'Complete all 30 stages as a port crane operator',
     },
     art: { shape: 'shield', bg: '#0277bd', border: '#01395e', accent: '#b3e5fc', emblem: 'crane' },
     unlock: { type: 'activityComplete', activityId: 'act_02_port' },
@@ -69,11 +69,15 @@ export const BADGES = [
     unlock: { type: 'totalEarned', count: 500 },
   },
   {
-    id: 'tens_master',
-    title: { ru: 'Повелитель десятков', de: 'Zehner-Profi', en: 'Tens champion' },
-    description: { ru: 'Пройди локацию «Десятки до 100»', de: 'Schaffe den Ort „Zehner bis 100“', en: 'Complete “Tens up to 100”' },
-    art: { shape: 'rounded', bg: '#1e88e5', border: '#0d3c7a', accent: '#bbdefb', emblem: 'tens' },
-    unlock: { type: 'activityComplete', activityId: 'act_02_tens' },
+    id: 'orchard_master',
+    title: { ru: 'Главный садовод', de: 'Obergärtner', en: 'Head gardener' },
+    description: {
+      ru: 'Пройди все 30 этапов во «Фруктовом саду»',
+      de: 'Schaffe alle 30 Stufen im „Obstgarten“',
+      en: 'Complete all 30 stages in the “Fruit orchard”',
+    },
+    art: { shape: 'rounded', bg: '#43a047', border: '#1b5e20', accent: '#c8e6c9', emblem: 'tractor' },
+    unlock: { type: 'activityComplete', activityId: 'act_03_orchard' },
   },
   {
     id: 'hundreds_master',

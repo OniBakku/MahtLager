@@ -17,8 +17,10 @@ const W = 1600, H = 900;
 /* Палитра сцены */
 const C = {
   outline: '#2B2623', ink: '#3A3532',
-  floor: '#DDD8D0', seam: '#B8B2A8',
+  floor: '#CBC4B8', seam: '#B3AB9E',
   wall: '#E8E3DB', wallTrim: '#D3CCC1', wallTop: '#C9C1B5',
+  beam: '#E0A93A', beamDark: '#B98226',
+  shadow: 'rgba(35,30,25,0.22)',
   shutter: '#A8B0B8', shutterDark: '#8D959D',
   safety: '#F2B705',
   rack: '#7A828A', rackDeck: '#C9CDD1',
@@ -60,7 +62,7 @@ function drawTruck(x, y, accent, rampT, rampLen) {
   const bw = 136, bh = 282, cabH = 98, left = x - bw / 2;
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.fillStyle = 'rgba(43,38,35,0.22)'; rr(left + 10, y + 12, bw, bh + cabH + 8, 16); ctx.fill();
+  ctx.fillStyle = C.shadow; rr(left + 10, y + 12, bw, bh + cabH + 8, 16); ctx.fill();
   // колёса
   ctx.fillStyle = C.outline;
   for (const wy of [y + 36, y + 96, y + bh + cabH * 0.55]) {
@@ -79,8 +81,12 @@ function drawTruck(x, y, accent, rampT, rampLen) {
   ctx.fillStyle = C.body; rr(left, y, bw, bh, 8); ctx.fill();
   ctx.strokeStyle = '#D2D6DB'; ctx.lineWidth = 3;
   for (let ly = y + 30; ly < y + bh - 10; ly += 34) line(left + 14, ly, left + bw - 14, ly);
-  ctx.fillStyle = accent; ctx.fillRect(left + 3, y + 6, 9, bh - 12); ctx.fillRect(left + bw - 12, y + 6, 9, bh - 12);
-  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(left + 16, y + 6, 6, bh - 12);   // блик крыши
+  // оранжевые борта фургона (как в ориентире), белая крыша-рама
+  ctx.fillStyle = '#F39A2E'; ctx.fillRect(left + 3, y + 6, 14, bh - 12); ctx.fillRect(left + bw - 17, y + 6, 14, bh - 12);
+  ctx.fillStyle = '#C9741C'; ctx.fillRect(left + 3, y + 6, 4, bh - 12); ctx.fillRect(left + bw - 7, y + 6, 4, bh - 12);
+  ctx.strokeStyle = C.outline; ctx.lineWidth = 1.5;
+  ctx.strokeRect(left + 3, y + 6, 14, bh - 12); ctx.strokeRect(left + bw - 17, y + 6, 14, bh - 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(left + 22, y + 6, 6, bh - 12);   // блик крыши
   ctx.fillStyle = '#C5CBD1'; ctx.fillRect(left + 4, y + 2, bw - 8, 10);
   ctx.strokeStyle = C.outline; ctx.lineWidth = 3; rr(left, y, bw, bh, 8); ctx.stroke();
   if (rampT > 0.01) {                                                        // открытая боковая дверь
@@ -125,10 +131,22 @@ function drawTruck(x, y, accent, rampT, rampLen) {
 function drawFloor(A) {
   const f = L.floor;
   ctx.fillStyle = C.floor; ctx.fillRect(f.x, f.y, f.w, f.h);
-  // швы бетонных плит
+  // крупные бетонные плиты с лёгкой разницей тона и мягкими швами
+  let i = 0;
+  for (let x = f.x; x < f.x + f.w; x += 150, i++) {
+    let j = 0;
+    for (let y = f.y; y < f.y + f.h; y += 125, j++) {
+      const k = (i * 5 + j * 3) % 4;
+      if (k === 0) { ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x, y, 150, 125); }
+      else if (k === 2) { ctx.fillStyle = 'rgba(35,30,25,0.035)'; ctx.fillRect(x, y, 150, 125); }
+    }
+  }
   ctx.strokeStyle = C.seam; ctx.lineWidth = 2;
-  for (let x = f.x + 100; x < f.x + f.w; x += 150) line(x, f.y, x, f.y + f.h);
+  for (let x = f.x + 150; x < f.x + f.w; x += 150) line(x, f.y, x, f.y + f.h);
   for (let y = f.y + 125; y < f.y + f.h; y += 125) line(f.x, y, f.x + f.w, y);
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
+  for (let x = f.x + 152; x < f.x + f.w; x += 150) line(x, f.y, x, f.y + f.h);
+  for (let y = f.y + 127; y < f.y + f.h; y += 125) line(f.x, y, f.x + f.w, y);
   // мягкие тени от стен
   let g = ctx.createLinearGradient(0, f.y, 0, f.y + 18);
   g.addColorStop(0, 'rgba(43,38,35,0.16)'); g.addColorStop(1, 'rgba(43,38,35,0)');
@@ -167,7 +185,7 @@ function drawShutter(x, y, w, h) {
 function drawForklift(cx, by) {
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.fillStyle = 'rgba(43,38,35,0.18)'; ellipse(cx + 6, by + 62, 40, 30); ctx.fill();
+  ctx.fillStyle = C.shadow; ellipse(cx + 6, by + 62, 40, 30); ctx.fill();
   ctx.fillStyle = '#9AA3AB';                                                 // вилы
   rr(cx - 19, by + 60, 9, 34, 2); ctx.fill(); ctx.strokeStyle = C.outline; ctx.lineWidth = 2; ctx.stroke();
   rr(cx + 10, by + 60, 9, 34, 2); ctx.fill(); ctx.stroke();
@@ -186,7 +204,7 @@ function drawForklift(cx, by) {
 
 /** Стопка пустых паллет у задней стены (симметрично погрузчику). */
 function drawPalletStack(cx, by) {
-  ctx.fillStyle = 'rgba(43,38,35,0.18)'; rr(cx - 52, by + 14, 112, 76, 4); ctx.fill();
+  ctx.fillStyle = C.shadow; rr(cx - 52, by + 14, 112, 76, 4); ctx.fill();
   for (let i = 0; i < 3; i++) {
     const y = by + 12 - i * 8;
     ctx.fillStyle = C.palletSide; rr(cx - 55, y + 6, 110, 64, 3); ctx.fill();
@@ -211,18 +229,27 @@ function drawBackWall() {
   const pw = L.palletSize.w;
   const cols = [...new Set(L.pallets.map(p => p.x))];
   for (const cx of cols) drawShutter(cx - pw / 2, b.y + 14, pw, b.h - 14);
-  // служебная дверь и огнетушитель справа
-  const dx = 1200;
-  ctx.fillStyle = '#C3CBD2'; ctx.fillRect(dx - 30, b.y + 18, 60, b.h - 18);
-  ctx.fillStyle = '#9FD3E6'; rr(dx - 18, b.y + 26, 36, 18, 3); ctx.fill();
+  // тёплый каркас здания (как в ориентире): жёлтые колонны в простенках, балка и подкосы
+  const step = cols.length > 1 ? cols[1] - cols[0] : 300;
+  const posts = [cols[0] - step / 2, ...cols.map(cx => cx + step / 2)];
+  ctx.fillStyle = C.beam; ctx.fillRect(x0, b.y + 10, x1 - x0, 9);
+  ctx.fillStyle = C.beamDark; ctx.fillRect(x0, b.y + 16, x1 - x0, 3);
+  ctx.strokeStyle = C.outline; ctx.lineWidth = 2; ctx.strokeRect(x0, b.y + 10, x1 - x0, 9);
+  for (const px of posts) {
+    ctx.strokeStyle = C.outline; ctx.lineWidth = 7;                             // подкосы
+    line(px - 30, b.y + 19, px - 6, b.y + 40); line(px + 30, b.y + 19, px + 6, b.y + 40);
+    ctx.strokeStyle = C.beam; ctx.lineWidth = 4;
+    line(px - 30, b.y + 19, px - 6, b.y + 40); line(px + 30, b.y + 19, px + 6, b.y + 40);
+    ctx.fillStyle = C.beam; ctx.fillRect(px - 9, b.y + 10, 18, b.h - 10);
+    ctx.fillStyle = C.beamDark; ctx.fillRect(px + 3, b.y + 10, 6, b.h - 10);
+    ctx.strokeStyle = C.outline; ctx.lineWidth = 2; ctx.strokeRect(px - 9, b.y + 10, 18, b.h - 10);
+    ctx.fillStyle = C.ink; circle(px - 3, b.y + 26, 1.8); ctx.fill(); circle(px - 3, b.y + 60, 1.8); ctx.fill();
+  }
+  // огнетушитель у последней колонны
+  const ex = posts[posts.length - 1] + 26;
+  ctx.fillStyle = '#D94B3A'; rr(ex, b.y + 36, 13, 28, 5); ctx.fill();
   ctx.strokeStyle = C.outline; ctx.lineWidth = 2; ctx.stroke();
-  ctx.strokeRect(dx - 30, b.y + 18, 60, b.h - 18);
-  ctx.fillStyle = C.ink; circle(dx + 20, b.y + 52, 3); ctx.fill();
-  ctx.fillStyle = '#3E8E4A'; rr(dx - 22, b.y + 3, 44, 12, 3); ctx.fill();      // зелёная табличка «выход»
-  ctx.fillStyle = '#fff'; tri(dx - 6, b.y + 9, dx + 2, b.y + 5, dx + 2, b.y + 13); ctx.fill(); ctx.fillRect(dx + 1, b.y + 7.5, 10, 3);
-  ctx.fillStyle = '#D94B3A'; rr(dx + 50, b.y + 34, 14, 30, 5); ctx.fill();
-  ctx.strokeStyle = C.outline; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = C.ink; ctx.fillRect(dx + 53, b.y + 29, 8, 6);
+  ctx.fillStyle = C.ink; ctx.fillRect(ex + 3, b.y + 31, 7, 6);
 
   // погрузчик и стопка пустых паллет — в простенках между воротами
   if (cols.length >= 3) {
@@ -263,7 +290,7 @@ function drawGateSign() {
 function drawRack(r) {
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.fillStyle = 'rgba(43,38,35,0.16)'; ctx.fillRect(r.x + 6, r.y + 6, r.w, r.h);
+  ctx.fillStyle = C.shadow; ctx.fillRect(r.x + 6, r.y + 6, r.w, r.h);
   ctx.fillStyle = C.rackDeck; ctx.fillRect(r.x, r.y, r.w, r.h);
   const n = Math.max(1, Math.round(r.h / 88)), seg = r.h / n;
   const boxCols = ['#D9B27A', '#C99A5E', '#E2BE88'];
@@ -299,11 +326,11 @@ function drawZone(A) {
   ctx.strokeRect(z.x + b / 2, z.y + b / 2, z.w - b, z.h - b); ctx.setLineDash([]);
   ctx.strokeStyle = C.outline; ctx.lineWidth = 2;
   ctx.strokeRect(z.x, z.y, z.w, z.h); ctx.strokeRect(z.x + b, z.y + b, z.w - b * 2, z.h - b * 2);
-  // ячейки
+  // сплошная светлая сетка ячеек (как разметка на полу в ориентире)
   for (const sp of z.slots) {
-    rr(sp.x - z.size / 2, sp.y - z.size / 2, z.size, z.size, 6);
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fill();
-    ctx.strokeStyle = '#A39C91'; ctx.lineWidth = 1.5; ctx.stroke();
+    const cx = sp.x - z.cellW / 2, cy = sp.y - z.cellH / 2;
+    ctx.fillStyle = (sp.col + sp.row) % 2 ? '#F7F5F0' : '#FFFFFF'; ctx.fillRect(cx, cy, z.cellW, z.cellH);
+    ctx.strokeStyle = '#B9B2A6'; ctx.lineWidth = 1.5; ctx.strokeRect(cx, cy, z.cellW, z.cellH);
   }
   // границы столбцов-десятков
   ctx.strokeStyle = '#8F887D'; ctx.lineWidth = 2;
@@ -358,7 +385,7 @@ function drawPallet(A, p) {
   const r = p.rect;
   ctx.save();
   ctx.lineJoin = 'round';
-  ctx.fillStyle = 'rgba(43,38,35,0.2)'; rr(r.x + 6, r.y + 12, r.w, r.h, 6); ctx.fill();
+  ctx.fillStyle = C.shadow; rr(r.x + 8, r.y + 12, r.w + 2, r.h + 2, 6); ctx.fill();   // контактная тень
   // боковая грань с опорными брусками
   ctx.fillStyle = C.palletSide; rr(r.x, r.y + 8, r.w, r.h, 4); ctx.fill();
   ctx.fillStyle = C.palletGap;
@@ -381,13 +408,13 @@ function drawPallet(A, p) {
     rr(r.x - 8, r.y - 72, r.w + 16, r.h + 88, 14); ctx.stroke();
     ctx.restore();
   }
-  // стопка ящиков: 2×2 на настиле и один сверху
-  const cs = 56;
-  drawWoodCrate(ctx, p.x - 34, p.y - 20, cs, p.item, { depth: 16 });
-  drawWoodCrate(ctx, p.x + 34, p.y - 20, cs, p.item, { depth: 16 });
-  drawWoodCrate(ctx, p.x - 34, p.y + 12, cs, p.item, { depth: 16 });
-  drawWoodCrate(ctx, p.x + 34, p.y + 12, cs, p.item, { depth: 16 });
-  drawWoodCrate(ctx, p.x, p.y - 42, cs, p.item, { depth: 18 });
+  // полная паллета: 2×2 ящика-кубика на настиле и один сверху (объёмные передние грани)
+  const cs = 54, d = 24;
+  drawWoodCrate(ctx, p.x - 33, p.y - 26, cs, p.item, { depth: d });
+  drawWoodCrate(ctx, p.x + 33, p.y - 26, cs, p.item, { depth: d });
+  drawWoodCrate(ctx, p.x - 33, p.y + 4, cs, p.item, { depth: d });
+  drawWoodCrate(ctx, p.x + 33, p.y + 4, cs, p.item, { depth: d });
+  drawWoodCrate(ctx, p.x, p.y - 46, cs, p.item, { depth: d, noShadow: true });
   useCtx(A.ctx);
 
   if (p.glow > 0.5) {
@@ -581,7 +608,8 @@ function drawHUD(A) {
   fitFont(tt, 270, 28);
   ctx.fillText(tt, 847, h / 2 + 1);
 
-  const x0 = 1135, x1 = 1500, segW = (x1 - x0) / orders;
+  // правый край свободен под круглые кнопки «звук» и «пауза» экрана игры
+  const x0 = 1135, x1 = 1390, segW = (x1 - x0) / orders;
   for (let i = 0; i < orders; i++) {
     let col = 'rgba(255,255,255,0.25)';
     if (i < A.history.length) col = A.history[i] ? '#6DBE5E' : '#E0604A';

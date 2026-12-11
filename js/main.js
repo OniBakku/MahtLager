@@ -30,7 +30,7 @@ function boot() {
   router.register('settings', SettingsScreen);
   router.go('menu');
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else audio.wake(); });
   document.addEventListener('contextmenu', e => { if (e.target.closest('canvas, .tc-layer')) e.preventDefault(); });
   document.body.classList.add('is-ready');
 

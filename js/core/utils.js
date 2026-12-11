@@ -22,10 +22,11 @@ export function distToRect(px, py, r) {
 }
 export const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
-/** Осветлить (k > 0) или затемнить (k < 0) цвет #rrggbb. */
+/** Осветлить (k > 0) или затемнить (k < 0) цвет #rrggbb (или 'rgb(r,g,b)' — результат прошлого shade()). */
 export function shade(hex, k) {
-  const n = parseInt(hex.slice(1), 16);
-  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  let r, g, b;
+  if (hex[0] === '#') { const n = parseInt(hex.slice(1), 16); r = (n >> 16) & 255; g = (n >> 8) & 255; b = n & 255; }
+  else [r, g, b] = hex.match(/\d+/g).map(Number);
   if (k < 0) { r *= 1 + k; g *= 1 + k; b *= 1 + k; }
   else { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
   return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';

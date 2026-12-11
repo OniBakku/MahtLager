@@ -139,6 +139,60 @@
 .lock-ico { width: 30px; height: 30px; color: #7b8798; }
 .lock-ico svg { width: 100%; height: 100%; fill: currentColor; }
 
+/* ---------- бонусный раздел экстра-этапов (entry.extra) ---------- */
+.extra-section {
+  margin-top: 6px; padding: 18px 18px 20px;
+  border-radius: var(--radius-l);
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 18px, rgba(255, 255, 255, 0.02) 18px 36px), rgba(10, 20, 40, 0.35);
+  border: 3px dashed rgba(255, 215, 64, 0.7);
+}
+.extra-title {
+  margin: 0; text-align: center; color: #ffd740; letter-spacing: 0.06em;
+  font-size: clamp(22px, 3.6vmin, 34px); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.extra-sub { margin: 4px 0 14px; text-align: center; color: rgba(255, 255, 255, 0.85); font-weight: bold; font-size: var(--fs-s); }
+.extra-branches { display: grid; grid-template-columns: 1fr; gap: var(--gap); }
+.extra-card {
+  position: relative; overflow: hidden;
+  display: grid; grid-template-columns: minmax(240px, 0.9fr) 2fr; align-items: center; gap: 14px; padding: 14px;
+  border-radius: var(--radius-l); border: 4px solid rgba(255, 255, 255, 0.85);
+  background:
+    radial-gradient(ellipse at 85% -10%, rgba(255, 255, 255, 0.22), transparent 55%),
+    linear-gradient(160deg, var(--br-c1), var(--br-c2));
+  box-shadow: var(--shadow-card); color: #fff;
+}
+.extra-card-head { display: flex; align-items: center; gap: 12px; }
+.extra-ico { width: 64px; height: 64px; flex: none; border-radius: 16px; background: rgba(255, 255, 255, 0.16); }
+.extra-card-text { min-width: 0; }
+.extra-card-text h3 { margin: 0; font-size: var(--fs-m); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+.extra-card-text p { margin: 2px 0 4px; font-size: 14px; font-weight: bold; opacity: 0.9; line-height: 1.2; }
+.extra-count { display: inline-block; padding: 1px 10px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.25); font-weight: bold; font-size: 14px; }
+.extra-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .extra-card { grid-template-columns: 1fr; } }
+.extra-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
+  min-height: 112px; padding: 8px 4px;
+  border-radius: 14px; border: 3px solid #fff;
+  background: linear-gradient(180deg, #fff, #eef2f7); color: var(--ink);
+  font: inherit; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease;
+}
+.extra-tile:hover:not(:disabled) { transform: translateY(-3px); }
+.extra-num { font-size: 14px; font-weight: bold; color: var(--br-c2); white-space: nowrap; }
+.extra-label { font-size: 13px; font-weight: bold; color: var(--ink-2); text-align: center; line-height: 1.15; }
+.extra-tile .stars-row, .extra-tile .lock-ico { transform: scale(0.8); }
+.extra-time { font-size: 13px; font-weight: bold; color: var(--green-dark); }
+.extra-tile.is-done { border-color: var(--green-hi); }
+.extra-tile.is-next { border-color: var(--gold); animation: next-glow 1.4s ease-in-out infinite; }
+.extra-tile.is-locked { cursor: default; background: #d9dee5; opacity: 0.8; }
+.extra-lock {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(20, 26, 38, 0.62); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  color: #fff; font-weight: bold; font-size: var(--fs-m); text-align: center; padding: 12px;
+}
+.extra-lock .lock-ico { width: 44px; height: 44px; color: #fff; }
+
 .stages-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--gap); padding-top: 8px; border-top: 2px solid rgba(255, 255, 255, 0.12); }
 .reward { display: flex; align-items: center; gap: 12px; color: #fff; font-weight: bold; font-size: var(--fs-m); }
 .reward canvas { width: 56px; }
@@ -193,6 +247,13 @@
   display: grid; place-items: center; cursor: pointer;
 }
 .game-pause-btn svg { width: 26px; height: 26px; fill: currentColor; }
+.game-sound-btn {
+  position: absolute; z-index: 30;
+  top: calc(8px + var(--safe-top)); right: calc(72px + var(--safe-right));
+  width: 52px; height: 52px;
+  border: 3px solid rgba(255, 255, 255, 0.7); background: rgba(30, 45, 75, 0.75);
+}
+.game-sound-btn:hover { background: rgba(30, 45, 75, 0.9); }
 
 .overlay {
   position: absolute; inset: 0; z-index: 40;

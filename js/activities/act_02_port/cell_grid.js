@@ -1,40 +1,48 @@
-/* Сетка из клеток, в которую кладутся фигуры произвольной формы (полимино).
-   Используется и для контейнера, и для площадки сортировки. Без отрисовки.
+/* Сетка из клеток, в которую кладутся фигуры (прямоугольные грузы и любые полимино).
+   Используется для контейнеров, площадки сортировки и кузовов экспресса. Без отрисовки.
 
-   Фигура (piece): { id, cells: [[x, y]] относительно своей опорной клетки, mass, color, region, locked }
+   Фигура (piece): { id, cells: [[x, y]] относительно своей опорной клетки, cat, unit, … }
    В сетке у фигуры появляется pos: { c, r } — куда легла опорная клетка [0, 0]. */
+
+const BLOCKED = '#blocked';
 
 export class CellGrid {
   /**
    * @param cols, rows
-   * @param opts.regionOf — (c, r) → номер секции (или null, если секций нет)
+   * @param opts.accepts — (piece) → можно ли класть эту фигуру в сетку (категории контейнера)
    */
   constructor(cols, rows, opts = {}) {
     this.cols = cols;
     this.rows = rows;
-    this.regionOf = opts.regionOf || null;
+    this.accepts = opts.accepts || null;
     this.owner = new Array(cols * rows).fill(null);
     this.pieces = new Map();
   }
 
+  /** Непроходимая клетка (препятствие): на неё нельзя ставить груз, магнит её не берёт. */
+  block(c, r) { if (this.inBounds(c, r)) this.owner[r * this.cols + c] = BLOCKED; }
+  isBlocked(c, r) { return this.at(c, r) === BLOCKED; }
+
   inBounds(c, r) { return c >= 0 && r >= 0 && c < this.cols && r < this.rows; }
   at(c, r) { return this.inBounds(c, r) ? this.owner[r * this.cols + c] : undefined; }
-  pieceAt(c, r) { const id = this.at(c, r); return id == null ? null : this.pieces.get(id) || null; }
+  pieceAt(c, r) { const id = this.at(c, r); return id == null || id === BLOCKED ? null : this.pieces.get(id) || null; }
 
   /** Абсолютные клетки фигуры, если её опорная клетка лежит в (c, r). */
   cellsAt(cells, c, r) { return cells.map(([x, y]) => [x + c, y + r]); }
 
   /**
-   * Проверка укладки. @returns { ok, cells, reason } — reason: 'wall' | 'busy' | 'section'
+   * Проверка укладки. @returns { ok, cells, reason } — reason: 'category' | 'wall' | 'blocked' | 'busy'
    */
   check(piece, c, r, margin = 0) {
     const abs = this.cellsAt(piece.cells, c, r);
-    let reason = null;
-    for (const [x, y] of abs) {
-      if (!this.inBounds(x, y)) { reason = 'wall'; break; }
-      const o = this.at(x, y);
-      if (o !== null && o !== piece.id) { reason = 'busy'; break; }
-      if (this.regionOf && piece.region != null && this.regionOf(x, y) !== piece.region) { reason = 'section'; break; }
+    let reason = this.accepts && !this.accepts(piece) ? 'category' : null;
+    if (!reason) {
+      for (const [x, y] of abs) {
+        if (!this.inBounds(x, y)) { reason = 'wall'; break; }
+        const o = this.at(x, y);
+        if (o === BLOCKED) { reason = 'blocked'; break; }
+        if (o !== null && o !== piece.id) { reason = 'busy'; break; }
+      }
     }
     if (!reason && margin) {
       const own = new Set(abs.map(a => a.join(',')));
@@ -59,9 +67,18 @@ export class CellGrid {
     return true;
   }
 
+  /** Положить без проверки категории (стартовая загрузка контейнера генератором). */
+  placeRaw(piece, c, r) {
+    const acc = this.accepts;
+    this.accepts = null;
+    const ok = this.place(piece, c, r);
+    this.accepts = acc;
+    return ok;
+  }
+
   remove(piece) {
     if (!this.pieces.has(piece.id)) return false;
-    for (let i = 0; i < this.owner.length; i++) if (this.owner[i] === piece.id) this.owner[i] = null;
+    for (let i = 0; i < this.owner.length; i++) if (this.owner[i] === piece.id) this.owner[i] = null;   // препятствия не трогаем
     this.pieces.delete(piece.id);
     return true;
   }

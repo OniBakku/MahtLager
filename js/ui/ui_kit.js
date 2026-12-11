@@ -15,7 +15,13 @@ export function h(tag, props = {}, ...children) {
     else if (k === 'text') el.textContent = v;
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
-    else if (k === 'style') Object.assign(el.style, v);
+    else if (k === 'style') {
+      // CSS-переменные ('--x') через Object.assign не ставятся — только через setProperty
+      for (const [sk, sv] of Object.entries(v)) {
+        if (sk.startsWith('--')) el.style.setProperty(sk, sv);
+        else el.style[sk] = sv;
+      }
+    }
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k === 'disabled') el.disabled = !!v;
     else el.setAttribute(k, v === true ? '' : v);
@@ -103,15 +109,26 @@ export function langSwitch({ big = false } = {}) {
 const SPEAKER_ON = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const SPEAKER_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
-export function soundToggle(cls = '') {
-  const b = h('button', { class: 'btn btn--ghost sound-toggle ' + cls, type: 'button' });
+/** Переключатель звука 🔊 / 🔇. compact — только значок (верхняя панель, экран игры).
+    Все копии на экране синхронизируются через SETTINGS_CHANGED. */
+export function soundToggle(cls = '', { compact = false } = {}) {
+  const b = h('button', { class: (compact ? 'sound-toggle sound-toggle--icon ' : 'btn btn--ghost sound-toggle ') + cls, type: 'button' });
   const paint = () => {
     const m = audio.isMuted();
+    const label = m ? t('soundOff') : t('soundOn');
     b.innerHTML = '';
-    b.append(h('span', { class: 'ico', html: m ? SPEAKER_OFF : SPEAKER_ON }), h('span', {}, m ? t('soundOff') : t('soundOn')));
+    b.append(h('span', { class: 'ico', html: m ? SPEAKER_OFF : SPEAKER_ON }));
+    if (!compact) b.append(h('span', {}, label));
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', m ? 'false' : 'true');
+    b.title = label;
     b.classList.toggle('is-muted', m);
   };
-  b.addEventListener('click', () => { audio.toggleMute(); paint(); });
+  b.addEventListener('click', () => audio.toggleMute());
+  const off = bus.on(EVENTS.SETTINGS_CHANGED, p => {
+    if (!b.isConnected) { off(); return; }
+    if (p && p.key === 'muted') paint();
+  });
   paint();
   return b;
 }
@@ -124,10 +141,16 @@ export function topBar(title, { onBack, right } = {}) {
     onBack ? h('button', { class: 'btn btn--back', type: 'button', 'aria-label': t('back'), on: { click: () => { click(); onBack(); } } },
       h('span', { class: 'ico', html: BACK_SVG }), h('span', { class: 'lbl' }, t('back'))) : h('span'),
     h('h1', { class: 'topbar-title' }, title),
-    h('div', { class: 'topbar-right' }, right || null));
+    h('div', { class: 'topbar-right' }, right || null, soundToggle('', { compact: true })));
 }
 
 /** Модальный оверлей поверх экрана. */
 export function overlay(...content) {
   return h('div', { class: 'overlay' }, h('div', { class: 'overlay-card' }, content));
+}
+
+/** Секунды → «м:сс» (для таймеров и рекордов). */
+export function formatTime(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 }

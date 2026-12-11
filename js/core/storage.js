@@ -9,7 +9,7 @@
          id, name, createdAt,
          points,                // баллы опыта
          totalEarned,           // всего заработано за всё время
-         stages: { [activityId]: { [stageIndex]: { stars, bestCorrect, plays } } },
+         stages: { [activityId]: { [stageIndex]: { stars, bestCorrect, plays, bestTime? } } },
          completedActivities: { [activityId]: timestamp },
          badges: { [badgeId]: timestamp },
          stats: { answers, correct, streak, bestStreak, perfectStages },
@@ -146,7 +146,8 @@ export const storage = {
   },
   /** Этап открыт, если это первый этап или пройден предыдущий. */
   isStageUnlocked(activityId, idx) { return idx === 0 || this.isStageCompleted(activityId, idx - 1); },
-  saveStageResult(activityId, idx, { stars, correct }) {
+  /** time (сек, необязательно) — время прохождения; хранится лучшее (наименьшее) bestTime. */
+  saveStageResult(activityId, idx, { stars, correct, time }) {
     const p = this.getProfile();
     const act = p.stages[activityId] || (p.stages[activityId] = {});
     const prev = act[idx];
@@ -155,6 +156,8 @@ export const storage = {
       bestCorrect: Math.max(prev?.bestCorrect || 0, correct),
       plays: (prev?.plays || 0) + 1,
     };
+    const best = [prev?.bestTime, time].filter(v => typeof v === 'number' && v > 0);
+    if (best.length) act[idx].bestTime = Math.min(...best);
     write();
   },
   markActivityCompleted(activityId) {

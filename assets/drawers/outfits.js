@@ -37,6 +37,7 @@ export const OUTFITS = {
   architect:   { helmet: 'hard_hat_white', suit: 'office',     palette: 'navy' },     // архитектор на объекте
   office:      { helmet: 'none',           suit: 'office',     palette: 'gray' },     // бухгалтер / программист / учитель
   astronaut:   { helmet: 'space_helmet',   suit: 'space_suit', palette: 'navy' },     // запуск ракет
+  farmer:      { helmet: 'straw_hat',      suit: 'overalls',   palette: 'green' },    // фермер во фруктовом саду
 };
 
 export const DEFAULT_OUTFIT = 'default';

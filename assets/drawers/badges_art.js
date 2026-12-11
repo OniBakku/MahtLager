@@ -111,6 +111,51 @@ const EMBLEMS = {
       for (let i = 1; i < 5; i++) line(x - s * 0.16 + s * 0.064 * i, y + s * 0.02, x - s * 0.16 + s * 0.064 * i, y + s * 0.18);
     }
   },
+  tractor(x, y, s, mono, time = 0) {
+    // красный трактор тянет тележку с ящиками-десятками; колёса крутятся, из трубы — дымок
+    const red = mono || '#e53935', dark = mono || '#8e1b16', wood = mono || '#d39a5e';
+    const bob = Math.sin(time * 9) * s * 0.012, rot = time * 3;
+    // тележка с ящиками
+    ctx.fillStyle = mono || '#7a4a22'; ctx.fillRect(x - s * 0.44, y + s * 0.08, s * 0.38, s * 0.07);
+    for (let i = 0; i < 2; i++) {
+      const cx = x - s * 0.42 + i * s * 0.18, cy = y - s * 0.07 + (i ? bob : -bob);
+      rr(cx, cy, s * 0.16, s * 0.15, s * 0.02); ctx.fillStyle = wood; ctx.fill();
+      if (!mono) {
+        ctx.fillStyle = '#fff4dc'; rr(cx + s * 0.03, cy + s * 0.07, s * 0.1, s * 0.06, s * 0.015); ctx.fill();
+        ctx.fillStyle = '#1e63c8'; ctx.font = font(Math.max(6, s * 0.055), 'bold'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('10', cx + s * 0.08, cy + s * 0.102);
+        for (let k = 0; k < 3; k++) { circle(cx + s * (0.035 + k * 0.045), cy + s * 0.03, s * 0.022); ctx.fillStyle = ['#e53935', '#fb8c00', '#e53935'][k]; ctx.fill(); }
+      }
+    }
+    ctx.fillStyle = mono || '#333'; ctx.fillRect(x - s * 0.08, y + s * 0.1, s * 0.08, s * 0.03);
+    // корпус и кабина
+    ctx.save(); ctx.translate(0, bob);
+    ctx.fillStyle = red; rr(x - s * 0.02, y - s * 0.02, s * 0.42, s * 0.16, s * 0.04); ctx.fill();
+    ctx.fillStyle = dark; rr(x - s * 0.02, y - s * 0.28, s * 0.2, s * 0.05, s * 0.02); ctx.fill();
+    ctx.fillRect(x - s * 0.01, y - s * 0.26, s * 0.03, s * 0.26); ctx.fillRect(x + s * 0.14, y - s * 0.26, s * 0.03, s * 0.26);
+    if (!mono) { ctx.fillStyle = 'rgba(180,225,255,0.8)'; ctx.fillRect(x + s * 0.02, y - s * 0.23, s * 0.12, s * 0.2); }
+    ctx.fillStyle = mono || '#555'; ctx.fillRect(x + s * 0.27, y - s * 0.17, s * 0.035, s * 0.16);
+    ctx.restore();
+    // дым
+    if (!mono) {
+      for (let i = 0; i < 3; i++) {
+        const k = ((time * 0.8 + i / 3) % 1);
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.75 * (1 - k)).toFixed(2) + ')';
+        circle(x + s * (0.29 + k * 0.08), y - s * (0.2 + k * 0.2), s * (0.03 + k * 0.05)); ctx.fill();
+      }
+    }
+    // колёса
+    const wheel = (wx, wy, r) => {
+      circle(wx, wy, r); ctx.fillStyle = mono || '#222'; ctx.fill();
+      if (mono) return;
+      circle(wx, wy, r * 0.5); ctx.fillStyle = '#ffc107'; ctx.fill();
+      ctx.strokeStyle = '#7a5800'; ctx.lineWidth = Math.max(1, r * 0.12);
+      for (let i = 0; i < 3; i++) { const a = rot + i * 2.09; line(wx, wy, wx + Math.cos(a) * r * 0.46, wy + Math.sin(a) * r * 0.46); }
+    };
+    wheel(x + s * 0.06, y + s * 0.16, s * 0.15);
+    wheel(x + s * 0.34, y + s * 0.2, s * 0.09);
+    wheel(x - s * 0.3, y + s * 0.2, s * 0.07);
+  },
   flask(x, y, s, mono) {
     ctx.beginPath();
     ctx.moveTo(x - s * 0.07, y - s * 0.34); ctx.lineTo(x - s * 0.07, y - s * 0.1); ctx.lineTo(x - s * 0.28, y + s * 0.3);
@@ -121,10 +166,14 @@ const EMBLEMS = {
   },
 };
 
-export function drawEmblem(c, name, x, y, s, mono) {
+/** Эмблемы с собственной анимацией (карточка локации перерисовывает их каждый кадр). */
+const ANIMATED = new Set(['tractor']);
+export const isAnimatedEmblem = name => ANIMATED.has(name);
+
+export function drawEmblem(c, name, x, y, s, mono, time = 0) {
   useCtx(c);
   ctx.save();
-  (EMBLEMS[name] || EMBLEMS.coin)(x, y, s, mono || null);
+  (EMBLEMS[name] || EMBLEMS.coin)(x, y, s, mono || null, time);
   ctx.restore();
 }
 
@@ -160,7 +209,7 @@ export function drawBadge(c, badge, x, y, size, opts = {}) {
     ctx.strokeStyle = art.accent; ctx.lineWidth = Math.max(1.2, r * 0.035);
     shapePath(art.shape, x, y, r * 0.74); ctx.stroke();
     ctx.setLineDash([]);
-    drawEmblem(c, art.emblem, x, y, r * 1.05);
+    drawEmblem(c, art.emblem, x, y, r * 1.05, null, time);
   } else {
     // серый силуэт-контур
     ctx.fillStyle = 'rgba(120,130,145,0.12)'; shapePath(art.shape, x, y, r); ctx.fill();

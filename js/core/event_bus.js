@@ -8,6 +8,8 @@ export const EVENTS = Object.freeze({
   ACTIVITY_COMPLETED: 'activityCompleted', // { activityId }
   BADGE_UNLOCKED: 'badgeUnlocked',         // { badgeId, badge }
   PLAY_SOUND: 'playSound',                 // { name, args }
+  MUSIC: 'music',                          // { theme } — фоновая тема (null — тишина)
+  MUSIC_PARAM: 'musicParam',               // { key, value } — параметр темы (urgency…)
   ANSWER_RESULT: 'answerResult',           // { correct, activityId }
   LANG_CHANGED: 'langChanged',             // { lang }
   INPUT_MODE_CHANGED: 'inputModeChanged',  // { mode, setting }

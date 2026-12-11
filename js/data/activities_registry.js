@@ -12,6 +12,11 @@
      status     — 'ready' | 'soon'
      load       — () => import(...) модуля, чей default export наследует BaseActivity
      stages     — массив этапов (конфиг лежит в папке локации)
+     extra      — необязательный бонусный раздел экстра-этапов: { unlockAfter, title, subtitle,
+                  lockText, branches: [{ id, icon, color, color2, title, subtitle, stages }] }.
+                  Открывается после прохождения первых unlockAfter основных этапов; на нашивку
+                  профессии не влияет. Номера экстра-этапов идут сразу после основных
+                  (stages.length + k) — см. getStage() / extraStageList().
      options    — доп. настройки перед стартом, например { themes: true } — выбор темы предметов
      icon       — эмблема карточки (рисуется assets/drawers/badges_art.js → drawEmblem)
      color      — цвет карточки
@@ -21,6 +26,8 @@
 
 import { WAREHOUSE_STAGES } from '../activities/act_01_warehouse/stages.js';
 import { PORT_STAGES } from '../activities/act_02_port/stages.js';
+import { PORT_EXTRA } from '../activities/act_02_port/extra_stages.js';
+import { ORCHARD_STAGES } from '../activities/act_03_orchard/stages.js';
 
 export const CATEGORIES = [
   {
@@ -74,32 +81,34 @@ export const ACTIVITIES = [
     status: 'ready',
     title: { ru: 'Портовый оператор', de: 'Hafenkranführer', en: 'Port crane operator' },
     description: {
-      ru: 'Укладывай блоки краном-магнитом в контейнеры: 1 клетка = 1 тонна',
-      de: 'Belade Container mit dem Magnetkran: 1 Feld = 1 Tonne',
-      en: 'Pack containers with a magnet crane: 1 cell = 1 tonne',
+      ru: 'Выведи вес каждого контейнера на зелёную отметку: догружай и снимай перегруз — 1, 10, 100 и 1 000 кг',
+      de: 'Bring jeden Container genau auf die grüne Marke: beladen und Überladung abladen — 1, 10, 100 und 1.000 kg',
+      en: 'Bring every container to the green mark: load up and unload the overload — 1, 10, 100 and 1,000 kg',
     },
     badgeId: 'port_captain',
     icon: 'crane',
     color: '#0277bd',
     outfit: null,          // игрок управляет краном напрямую — героя на экране нет
     stages: PORT_STAGES,
+    extra: PORT_EXTRA,     // бонусный раздел «Спецрейсы» (15 экстра-этапов)
     load: () => import('../activities/act_02_port/port_activity.js'),
   },
   {
-    id: 'act_02_tens',
+    id: 'act_03_orchard',
     category: 'place_value',
-    status: 'soon',
-    title: { ru: 'Десятки до 100', de: 'Zehner bis 100', en: 'Tens up to 100' },
+    status: 'ready',
+    title: { ru: 'Фруктовый сад', de: 'Obstgarten', en: 'Fruit orchard' },
     description: {
-      ru: 'Грузи палочки-десятки и кубики-единицы',
-      de: 'Lade Zehnerstangen und Einerwürfel',
-      en: 'Load ten-rods and unit cubes',
+      ru: 'Грузи трактор ящиками-десятками и плодами-единицами: сложение и вычитание до 100',
+      de: 'Belade den Traktor mit Zehnerkisten und einzelnen Früchten: Plus und Minus bis 100',
+      en: 'Load the tractor with crates of ten and single fruits: adding and subtracting up to 100',
     },
-    badgeId: 'tens_master',
-    icon: 'tens',
-    outfit: 'warehouse',
-    color: '#1e88e5',
-    stages: plannedStages(15),
+    badgeId: 'orchard_master',
+    icon: 'tractor',     // анимированная эмблема: трактор с ящиками
+    color: '#43a047',
+    outfit: 'farmer',    // фермер в соломенной шляпе стоит у сада и радуется точным отделам
+    stages: ORCHARD_STAGES,
+    load: () => import('../activities/act_03_orchard/orchard_activity.js'),
   },
   {
     id: 'act_03_hundreds',
@@ -153,3 +162,25 @@ export const ACTIVITIES = [
 
 export const getActivity = id => ACTIVITIES.find(a => a.id === id) || null;
 export const activitiesInCategory = catId => ACTIVITIES.filter(a => a.category === catId);
+
+/* ---------------- экстра-этапы (бонусный раздел) ---------------- */
+const extraCache = new WeakMap();
+
+/** Плоский список экстра-этапов: [{ stage, index, branch, branchIndex, pos, num }],
+    index — номер этапа в сохранении (stages.length + k), num — «Экстра N» (с 1). */
+export function extraStageList(entry) {
+  if (!entry?.extra) return [];
+  if (extraCache.has(entry)) return extraCache.get(entry);
+  const list = [];
+  entry.extra.branches.forEach((branch, bi) => branch.stages.forEach((stage, pos) => {
+    list.push({ stage, index: entry.stages.length + list.length, branch, branchIndex: bi, pos, num: list.length + 1 });
+  }));
+  extraCache.set(entry, list);
+  return list;
+}
+
+/** Описание экстра-этапа по номеру в сохранении (или null, если это основной этап). */
+export const getExtraInfo = (entry, idx) => (idx >= entry.stages.length ? extraStageList(entry)[idx - entry.stages.length] || null : null);
+
+/** Конфиг этапа по номеру: основной или экстра. */
+export const getStage = (entry, idx) => entry?.stages[idx] || getExtraInfo(entry, idx)?.stage || null;

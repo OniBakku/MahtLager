@@ -1,17 +1,29 @@
 /* Раскладка склада в логических координатах 1600×900.
-   Слева направо: стена со стеллажом → симметричная сетка паллет 3×3 → зона погрузки →
+   Слева направо: стена со стеллажом → симметричная сетка паллет → зона погрузки →
    правая стена с воротами → дорога с грузовиком. Сверху — задняя стена склада. */
 
-/* Сетка паллет 3×3: одинаковые промежутки 150 px между паллетами по горизонтали и вертикали */
+/* Паллеты: симметричная сетка с одинаковыми промежутками 150 px по горизонтали и вертикали */
 const PAL_W = 150, PAL_H = 100, PAL_GAP = 150;
-const PAL_CX = 581, PAL_CY = 520;                      // центр средней паллеты
-const palletGrid = () => {
-  const a = [];
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
-    a.push({ x: PAL_CX + (c - 1) * (PAL_W + PAL_GAP), y: PAL_CY + (r - 1) * (PAL_H + PAL_GAP), slot: r * 3 + c });
+const PAL_CX = 581, PAL_CY = 530;                      // центр сетки паллет
+
+/**
+ * Сетка паллет под число видов товара — без пустых поддонов:
+ * до 4 видов — 2×2, до 6 — 3×2, больше — 3×3 (лишние места повторяют первые виды).
+ * @returns {{ pallets: {x, y, slot}[], start: {x, y} }} — slot по порядку чтения; start — свободный проход
+ */
+export function palletLayout(types) {
+  const cols = types <= 4 ? 2 : 3;
+  const rows = Math.max(1, Math.ceil(types / cols));
+  const px = PAL_W + PAL_GAP, py = PAL_H + PAL_GAP;
+  const pallets = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    pallets.push({ x: PAL_CX + (c - (cols - 1) / 2) * px, y: PAL_CY + (r - (rows - 1) / 2) * py, slot: r * cols + c });
   }
-  return a;
-};
+  // старт героя — посередине между первыми двумя столбцами, на высоте центра сетки
+  const start = { x: (pallets[0].x + pallets[1].x) / 2, y: PAL_CY };
+  return { pallets, start };
+}
+const palletGrid = () => palletLayout(9).pallets;
 
 export const LAYOUT = {
   hudHeight: 70,
@@ -27,9 +39,10 @@ export const LAYOUT = {
   zoneSplitGap: 12,     // зазор-разделитель между 5-й и 6-й ячейкой столбца
   truck: { x: 1490, parkY: 318, startY: -480, exitY: 1020 },
   driver: { stand: { x: 1278, y: 362 }, door: { x: 1400, y: 650 } },   // стоит у верхнего края зоны
-  bubble: { x: 836, y: 86, w: 500, h: 148 },
-  playerStart: { x: 731, y: 520 },
-  // 9 паллет сеткой 3×3 (слева направо, сверху вниз)
+  /* Компактная накладная в правом верхнем углу зала: над водителем, не перекрывает паллеты и зону */
+  bubble: { x: 976, y: 80, w: 366, h: 140 },
+  playerStart: { x: 731, y: 530 },
+  // наибольшая сетка (3×3); фактическую раскладку под этап даёт palletLayout(types)
   pallets: palletGrid(),
   palletSize: { w: PAL_W, h: PAL_H },
   /* Один ряд стеллажей строго вдоль левой стены */

@@ -50,7 +50,7 @@ export function initProgress() {
 
   bus.on(EVENTS.STAGE_COMPLETED, r => {
     if (!r.passed) return;
-    storage.saveStageResult(r.activityId, r.stageIndex, { stars: r.stars, correct: r.correct });
+    storage.saveStageResult(r.activityId, r.stageIndex, { stars: r.stars, correct: r.correct, time: r.time });
     if (r.perfect) storage.recordPerfectStage();
     checkBadges(['stagesCompleted', 'perfectStage'], { perfect: r.perfect });
 

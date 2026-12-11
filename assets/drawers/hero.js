@@ -202,6 +202,16 @@ function drawHelmet(helmet, pal, hy, fx, time) {
       ctx.fillStyle = pal.main; rr(-4 + fx * 6, hy - 8, 26, 7, 3); ctx.fill();
       ctx.fillStyle = '#fff'; circle(0, hy - 14, 3); ctx.fill();
       break;
+    case 'straw_hat':   // соломенная шляпа фермера: широкие поля и лента, лицо не изображается
+      ctx.fillStyle = '#E9C46A'; ellipse(fx * 2, hy - 7, 32, 8); ctx.fill();
+      ctx.strokeStyle = '#B98B2E'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#F2D27E';
+      ctx.beginPath(); ctx.moveTo(-15, hy - 8); ctx.quadraticCurveTo(-14, hy - 27, 0, hy - 27); ctx.quadraticCurveTo(14, hy - 27, 15, hy - 8); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#B98B2E'; ctx.stroke();
+      ctx.fillStyle = pal.main; ctx.fillRect(-15, hy - 13, 30, 5);
+      ctx.strokeStyle = 'rgba(150,110,40,0.45)'; ctx.lineWidth = 1;
+      for (let i = -22; i <= 22; i += 7) line(i, hy - 10, i * 1.2, hy - 4);
+      break;
     case 'beanie':
       ctx.fillStyle = pal.main;
       ctx.beginPath(); ctx.arc(0, hy - 3, 18.5, Math.PI, 0); ctx.closePath(); ctx.fill();

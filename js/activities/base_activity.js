@@ -163,6 +163,18 @@ export class BaseActivity {
 
   sound(name, ...args) { bus.emit(EVENTS.PLAY_SOUND, { name, args }); }
 
+  /** Фоновая тема профессии (js/core/audio_music.js): 'cozy', 'seaside', 'storm', 'oldpier', 'rush', 'meadow'.
+      Экран игры сам плавно гасит музыку при выходе. */
+  music(theme) { bus.emit(EVENTS.MUSIC, { theme }); }
+
+  /** Параметр фоновой темы (например, urgency 0…1 у 'rush'). Повторы одного значения не рассылаются. */
+  musicParam(key, value) {
+    this._musicParams = this._musicParams || {};
+    if (this._musicParams[key] === value) return;
+    this._musicParams[key] = value;
+    bus.emit(EVENTS.MUSIC_PARAM, { key, value });
+  }
+
   addPoints(amount) {
     if (!amount) return;
     this.stats.earned += amount;
